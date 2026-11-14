@@ -262,8 +262,10 @@ private func distanceA(_ g: GrilleSeance, _ instant: Double) -> Double {
 }
 
 // FC de fin : dernière FC mesurée à un échantillon ≤ la fin de la plage (D-013), sans borne d'ancienneté.
+// FC de fin (D-036) : FC lissée sur les 30 s qui précèdent le dernier échantillon (D-001), pas une mesure isolée.
+// Une répétition dure au moins 2 min : la fenêtre reste dans la répétition.
 private func fcFinDuPlage(_ g: GrilleSeance, _ r: Plage) -> Double {
-    g.fcMesuree_bpm[r.b]
+    g.fcLissee_bpm[r.b]
 }
 
 // Écart entre la fin de la plage a et le début de la plage b.

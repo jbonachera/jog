@@ -6,9 +6,9 @@ Toutes les métriques sont calculables à partir des données d'une **montre GPS
 
 - `J` : le lendemain d'aujourd'hui (D-022). Les calculs portent sur les jours jusqu'à `J−1` inclus, c'est-à-dire **jusqu'à aujourd'hui compris** : une séance du jour compte aussitôt.
 - `km(d)`, `min(d)`, `charge(d)` : somme sur toutes les séances du jour `d`. Elle vaut 0 un jour sans séance.
-- **Séance sous-seuil** : séance dont des répétitions ont été identifiées. Chaque répétition `r` a une allure moyenne `r.pace` (s/km) et une FC de fin `r.hr` (bpm).
+- **Séance sous-seuil** : séance dont des répétitions ont été identifiées. Chaque répétition `r` a une allure moyenne `r.pace` (s/km) et une FC de fin `r.hr` (bpm) : la FC lissée sur les 30 s qui précèdent son dernier échantillon ([D-036](decisions.md#d-036--fc-de-fin-de-répétition-lissée-sur-30-s)).
 - Allures en **secondes par km**, affichées en `m:ss`.
-- **FC** : flux rééchantillonné à 1 s ([D-013](decisions.md#d-013--fc-échantillonnée)). Chaque valeur mesurée est prolongée jusqu'à la suivante, sur 10 s au plus. Au-delà, l'échantillon est manquant et il est exclu des moyennes. La FC de fin d'une répétition ou d'un tour est la dernière valeur mesurée à son dernier échantillon ou avant.
+- **FC** : flux rééchantillonné à 1 s ([D-013](decisions.md#d-013--fc-échantillonnée)). Chaque valeur mesurée est prolongée jusqu'à la suivante, sur 10 s au plus. Au-delà, l'échantillon est manquant et il est exclu des moyennes. La FC de fin d'une répétition est la FC lissée sur 30 s à son dernier échantillon (D-036).
 
 ## Intensité et charge
 

@@ -500,3 +500,17 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Décision** : non. Les graphiques s'affichent seuls, sans sélecteur. L'accès aux valeurs passe par la description VoiceOver de chaque graphique (`accessibilityChartDescriptor`, 08) et par la lecture au doigt. Les vrais tableaux de contenu (tours, répétitions, comparateur) restent.
 - **Options écartées** : garder le sélecteur (un contrôle de plus au-dessus de chaque graphique, peu utilisé) ; un tableau toujours visible (double la hauteur des écrans).
 - **Fichiers modifiés** : [03-composants.md](03-composants.md), [08-systeme-visuel.md](08-systeme-visuel.md), [09-questions-ouvertes.md](09-questions-ouvertes.md).
+
+## D-036 · FC de fin de répétition lissée sur 30 s
+
+- **Date** : 2026-11-14
+- **Question** : La FC de fin d'une répétition (`r.hr`) est la dernière mesure, un seul échantillon. Faut-il la lisser ?
+- **Décision** : `r.hr` est la **FC lissée de D-001** au dernier échantillon de la répétition, c'est-à-dire la moyenne pondérée des 30 s qui le précèdent, lui inclus. Une répétition dure au moins 2 min : la fenêtre reste dans la répétition. Le libellé « FC de fin » ne change pas.
+- **Options écartées** :
+  - garder la mesure isolée : un pic ou un décrochage de la ceinture (3 à 5 bpm) suffit à sortir une répétition de la bande de 8 bpm ; à 5 s (D-013), un seul échantillon pèse encore plus ; une fin de plage décalée de quelques secondes tombe dans la récupération ;
+  - moyenne de la dernière minute : la FC dérive en fin de répétition, la moyenne sur 60 s descend de 1 à 3 bpm sous la fin, surtout sur des répétitions de 2 à 3 min ; elle mesure autre chose que la fin.
+- **Raison** : une seule définition de la FC lissée dans le projet (D-001). Sur un plateau, l'écart avec l'ancienne valeur est faible (0,4 à 0,8 bpm dans les cas dorés) ; il ne joue qu'en présence de bruit.
+- **Impacts** : classement `hard` / `subt` des répétitions (D-001), filtre de FC de fin des candidats (07, règle 2), répétition hors sous-seuil (signal 4), `allureNorm`, nuage P3, jauge « FC fin » de l'accueil. Les seuils (`lt2Hr`, `subtHrLo`, `subtHrHi`, `refHr`) ne changent pas.
+- **Oracle** : les cas dorés `seance-intrinseque` portent l'ancienne valeur ; le test d'oracle reprend leur `repetitions[].fcFin` (adaptateur, comme pour `dPlus_m` en D-025) et des tests dédiés vérifient la nouvelle.
+- **À valider sur données réelles** : la part de répétitions qui change de catégorie (`hard` / `subt`, hors bande) sur l'historique.
+- **Fichiers modifiés** : [04-metriques.md](04-metriques.md).

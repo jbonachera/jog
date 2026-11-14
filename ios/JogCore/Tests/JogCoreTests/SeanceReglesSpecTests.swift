@@ -314,3 +314,29 @@ private func repetitionsDe(_ pivot: ActivitePivot) throws -> Repetitions {
     pivot.flux.dist_m.removeLast()
     #expect(throws: ErreurFluxIncoherent.self) { _ = try miseEnForme(pivot) }
 }
+
+// MARK: - D-036 : FC de fin de répétition lissée sur 30 s
+
+@Test func d036LaFcDeFinEstLaMoyenneDesTrenteDernieresSecondes() throws {
+    // D-036 : un pic isolé au dernier échantillon ne fait pas la FC de fin. Répétitions de 180 s à 164 bpm, dont le
+    // dernier échantillon vaut 194 : moyenne sur 30 s = (29 × 164 + 194) / 30 = 165.
+    let tours = troisTours(debut: 300, duree: 180, repos: 60)
+    let fins = Set(tours.map(\.iFin))
+    let pivot = pivotSynthetique(
+        duree: 1200,
+        fc: { t in fins.contains(t) ? 194 : (tours.contains { t >= $0.iDebut && t <= $0.iFin } ? 164 : 120) },
+        tours: tours
+    )
+    let reps = try repetitionsDe(pivot)
+    #expect(reps.repetitions.map(\.fcFin) == [165, 165, 165])
+}
+
+@Test func d036LaFcDeFinEstLaMemeA1SecondeEtA5Secondes() throws {
+    // D-036 et D-013 : à FC constante sur la fin de la répétition, la moyenne sur 30 s ne dépend pas du pas de FC.
+    let tours = troisTours(debut: 300, duree: 180, repos: 60)
+    let fc: (Int) -> Float = { t in tours.contains { t >= $0.iDebut && t <= $0.iFin } ? 164 : 120 }
+    let a1 = try repetitionsDe(pivotSynthetique(duree: 1200, fc: fc, tours: tours))
+    let a5 = try repetitionsDe(pivotSynthetique(duree: 1200, fc: { t in t % 5 == 0 ? fc(t) : .nan }, tours: tours))
+    #expect(a1.repetitions.map(\.fcFin) == [164, 164, 164])
+    #expect(a5.repetitions.map(\.fcFin) == a1.repetitions.map(\.fcFin))
+}
