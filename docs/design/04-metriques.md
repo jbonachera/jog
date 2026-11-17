@@ -31,6 +31,7 @@ Règle mixte ([D-001](decisions.md#d-001--classement-des-minutes-par-intensité)
 Pendant une répétition détectée (voir 07) : toute sa durée prend une seule catégorie
    r.hr > [lt2Hr]   → hard
    sinon            → subt
+   sauf r.hr < [subtHrLo] − 5 (répétition déclarée, D-037) : classée comme hors répétition
 
 Hors répétition (échauffement, récupérations, retour au calme, footings, sorties longues, courses),
 FC lissée = moyenne glissante sur les 30 s précédentes, échantillon par échantillon :

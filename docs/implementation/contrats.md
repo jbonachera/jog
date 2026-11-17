@@ -254,7 +254,7 @@ Ces garanties valent pour tout `ActivitePivot` produit par `fitVersPivot`, `gpxV
 ## Séance (étapes ① et ②a, 07 règle 2, D-001, D-013)
 
 **Répétitions par les tours (chemin principal)**
-- Candidat : un tour de travail dont la durée est d'au moins 120 s, et dont la FC de fin est au moins `subtHrLo − 5`.
+- Candidat : un tour de travail dont la durée est d'au moins 120 s, et dont la FC de fin est au moins `subtHrLo − 5`. Exception (D-037) : un tour d'intensité `actif` (étape de travail d'un entraînement structuré) n'exige que la durée.
 - Tour de travail : `declenchement` ∈ {`manuel`, `inconnu`} **et** intensité absente ou `actif`. Un tour `repos`, `recuperation`, `echauffement` ou `retour` n'est jamais un tour de travail, et `temps`, `position`, `fin`, `distance` ne le sont jamais non plus.
 - Ordre : on **filtre d'abord** les candidats, puis on les enchaîne en séries. Deux candidats consécutifs restent dans la même série si l'écart entre eux est ≤ 120 s. Une série compte au moins 3 répétitions. Une répétition qui échoue au filtre de FC coupe donc la série.
 - **Échauffement et retour au calme (précision de 07 règle 2, à confirmer par l'athlète)** :

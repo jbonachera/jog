@@ -514,3 +514,20 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Oracle** : les cas dorés `seance-intrinseque` portent l'ancienne valeur ; le test d'oracle reprend leur `repetitions[].fcFin` (adaptateur, comme pour `dPlus_m` en D-025) et des tests dédiés vérifient la nouvelle.
 - **À valider sur données réelles** : la part de répétitions qui change de catégorie (`hard` / `subt`, hors bande) sur l'historique.
 - **Fichiers modifiés** : [04-metriques.md](04-metriques.md).
+
+## D-037 · Répétitions déclarées par un entraînement structuré
+
+- **Date** : 2026-11-17
+- **Question** : Un entraînement personnalisé de la montre (« 3 × 10′ ») dont les répétitions finissent sous `subtHrLo − 5` est classé footing. Faut-il garder le filtre de FC de fin pour des répétitions que l'athlète a déclarées ?
+- **Constat** (séance du 2026-11-17, Exercice, 3 × 10′ récupération 2′) : répétitions à 162–164 bpm de moyenne, sans répétition retenue. Les deux replis ne rattrapent pas la séance : le flux applique le même filtre, et l'estimation (D-021) ne tourne pas sur une séance qui a des tours de travail. La séance devient un footing, et le signal 4 (répétitions hors sous-seuil) ne voit jamais des répétitions trop lentes.
+- **Décision** :
+  - Chemin par les tours : un tour d'intensité `actif` (étape de travail d'un entraînement structuré) est un candidat dès qu'il dure au moins 2 min. Le filtre de FC de fin ne s'applique plus à lui. Il reste pour les tours manuels ou sans intensité, et pour le flux.
+  - Classement des minutes (D-001) : une répétition détectée dont la FC de fin est sous `subtHrLo − 5` ne prend pas sa catégorie d'un seul tenant. Ses échantillons sont classés un à un, comme hors répétition. Les répétitions estimées (D-021) gardent la règle mixte.
+- **Options écartées** :
+  - marquage manuel « séance qualité » (extension de D-020) : il donne le type sans les répétitions (ni format, ni signal 4, ni nuage P3), et il élargit une exception au principe 2 ;
+  - lancer l'estimation quand les tours ne donnent rien : elle applique sa propre confirmation par la FC, et elle ignorerait les bornes exactes que la montre fournit ;
+  - abaisser le seuil pour tous les tours : il protège des accélérations courtes sur les tours manuels et le flux.
+- **Raison** : le filtre de FC sert à distinguer une répétition d'une accélération quand rien ne la déclare. Une étape de travail programmée n'a rien à deviner. La séance reste sous-seuil, et une répétition trop lente apparaît hors bande (signal 4) au lieu de disparaître. Le classement échantillon par échantillon évite qu'une répétition trop lente gonfle les minutes de sous-seuil (C2) et la charge.
+- **Impacts** : type de séance (07, règle 2), format, répétitions hors sous-seuil (signal 4), réponse à l'effort (signal 3), nuage P3, minutes par intensité et charge des seules répétitions concernées. Les cas dorés n'ont pas de tour `actif` sous le filtre : ils ne changent pas.
+- **À valider sur données réelles** : la part de séances structurées qui passent de footing à sous-seuil sur l'historique.
+- **Fichiers modifiés** : [04-metriques.md](04-metriques.md), [07-donnees.md](07-donnees.md), [contrats.md](../implementation/contrats.md).

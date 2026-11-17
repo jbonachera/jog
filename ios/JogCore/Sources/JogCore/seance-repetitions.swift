@@ -68,9 +68,12 @@ private struct Candidat {
     /// Rang du tour de travail qui précède ce candidat, si les deux sont séparés exactement par une récupération
     /// (« actif », « recuperation », « actif », écart 07 non plafonné). Nil sinon.
     var liePrecedent: Int?
+    /// Tour « actif » d'un entraînement structuré (D-037) : l'athlète a déclaré le travail, la FC de fin ne le filtre pas.
+    var declare = false
 }
 
-// Chemin par les tours : chaque tour de travail est un candidat, sans autre condition de forme.
+// Chemin par les tours : chaque tour de travail est un candidat, sans autre condition de forme. Un tour « actif » d'un
+// entraînement structuré (D-037) n'est pas soumis au filtre de FC de fin : seule sa durée compte.
 private func cheminParTours(_ g: GrilleSeance, _ tours: [Tour], _ seuilFcFin: Double) -> [[Plage]] {
     let ordonnes = toursTries(tours)
     let exclus = toursExclus(g, ordonnes)
@@ -79,9 +82,11 @@ private func cheminParTours(_ g: GrilleSeance, _ tours: [Tour], _ seuilFcFin: Do
         if exclus.contains(k) || !estTourDeTravail(tour) { continue }
         let plage = Plage(a: Swift.max(0, tour.iDebut), b: Swift.min(g.n - 1, tour.iFin))
         if plage.b < plage.a { continue }
-        candidats.append(Candidat(plage: plage, rang: k, liePrecedent: travailRecupTravail(ordonnes, k, exclus)))
+        candidats.append(Candidat(
+            plage: plage, rang: k, liePrecedent: travailRecupTravail(ordonnes, k, exclus), declare: tour.intensite == .actif
+        ))
     }
-    return enSeries(g, candidats.filter { estCandidat(g, $0.plage, seuilFcFin) })
+    return enSeries(g, candidats.filter { estCandidat(g, $0.plage, $0.declare ? -.infinity : seuilFcFin) })
 }
 
 // Rang du tour de travail k-2 si les tours k-2, k-1 et k sont « actif », « recuperation », « actif » (k-2 et k non

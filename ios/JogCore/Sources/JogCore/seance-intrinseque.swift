@@ -42,7 +42,7 @@ func calculerSeanceIntrinsequeAvec(
         reps = estimation
         estimees = true
     }
-    let (categories, segmentsMp) = classer(g, reps, p)
+    let (categories, segmentsMp) = classer(g, reps, p, estimees: estimees == true)
     let marquage = marquerSeance(marquageUtilisateur, competition: pivot.competition, nom: pivot.nom)
     let enCourse = marquage == .course || marquage == .test
 
@@ -98,14 +98,20 @@ func calculerSeanceIntrinsequeAvec(
 private func classer(
     _ g: GrilleSeance,
     _ reps: Repetitions,
-    _ p: ParamsDates
+    _ p: ParamsDates,
+    estimees: Bool
 ) -> (categories: [Categorie], segmentsMp: [SegmentMp]) {
     let n = g.n
     var categories = [Categorie](repeating: .facile, count: n)
     var dansRepetition = [Bool](repeating: false, count: n)
 
+    // D-037 : une répétition détectée sous le filtre de FC de fin n'a pu l'être que déclarée par un entraînement
+    // structuré. Elle ne prend pas sa catégorie d'un seul tenant : ses échantillons sont classés un à un, comme hors
+    // répétition. Les répétitions estimées (D-021) gardent la règle mixte, quelle que soit leur FC de fin.
+    let seuilFcFin = p.subtHrLo - MARGE_FC_FIN_SOUS_SEUIL
     for (k, r) in reps.plages.enumerated() {
         let fcFin = k < reps.repetitions.count ? reps.repetitions[k].fcFin : Double.nan
+        if !estimees && fcFin < seuilFcFin { continue }
         let categorie: Categorie = fcFin > p.lt2Hr ? .auDessus : .sousSeuil
         for i in stride(from: r.a, through: r.b, by: 1) {
             categories[i] = categorie

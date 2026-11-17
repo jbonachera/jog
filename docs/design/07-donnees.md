@@ -94,7 +94,7 @@ Règles retenues. Leurs seuils sont à vérifier sur des données réelles (voir
    sinon                                                       → aucun
    ```
    Les noms par défaut et les motifs sont des constantes versionnées. Distance de référence = distance standard la plus proche (5, 10, 21,1, 42,2 km).
-2. **Sous-seuil** : au moins 3 tours de travail d'au moins 2 min, séparés par des récupérations courtes (≤ 2 min), avec une FC de fin de tour ≥ [subtHrLo] − 5 bpm. À défaut de tours, on détecte automatiquement les répétitions dans le flux d'allure et de FC.
+2. **Sous-seuil** : au moins 3 tours de travail d'au moins 2 min, séparés par des récupérations courtes (≤ 2 min), avec une FC de fin de tour ≥ [subtHrLo] − 5 bpm. Les étapes de travail d'un entraînement structuré échappent au filtre de FC : seule leur durée compte ([D-037](decisions.md#d-037--répétitions-déclarées-par-un-entraînement-structuré)). À défaut de tours, on détecte automatiquement les répétitions dans le flux d'allure et de FC.
 3. **Sortie longue** : durée ≥ 90 min, ou plus longue séance de la semaine si elle dépasse 1,5 × la durée médiane des footings. Les segments à allure marathon sont les segments continus ≥ 10 min classés `mp` (voir [04](04-metriques.md#règle-de-classement)).
 4. **Footing** : tout le reste. « + lignes droites » si on détecte des accélérations courtes (< 30 s) en fin de séance.
 

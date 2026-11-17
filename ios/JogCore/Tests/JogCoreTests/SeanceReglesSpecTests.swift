@@ -340,3 +340,54 @@ private func repetitionsDe(_ pivot: ActivitePivot) throws -> Repetitions {
     #expect(a1.repetitions.map(\.fcFin) == [164, 164, 164])
     #expect(a5.repetitions.map(\.fcFin) == a1.repetitions.map(\.fcFin))
 }
+
+// MARK: - D-037 : répétitions déclarées par un entraînement structuré
+
+/// Entraînement structuré 3 × 10′, récupérations de 2 min, comme l'adaptateur HealthKit le rend : échauffement, trois
+/// fois (« actif », « recuperation »), retour au calme ; déclenchement inconnu. FC `fcRep` pendant le travail, 120 ailleurs.
+private func troisFoisDixStructure(fcRep: Float) -> ActivitePivot {
+    var tours = [Tour(iDebut: 0, iFin: 299, declenchement: .inconnu, intensite: .echauffement)]
+    for k in 0..<3 {
+        let a = 300 + k * 720
+        tours.append(Tour(iDebut: a, iFin: a + 599, declenchement: .inconnu, intensite: .actif))
+        tours.append(Tour(iDebut: a + 600, iFin: a + 719, declenchement: .inconnu, intensite: .recuperation))
+    }
+    tours.append(Tour(iDebut: 2460, iFin: 2759, declenchement: .inconnu, intensite: .retour))
+    let travail = tours.filter { $0.intensite == .actif }
+    return pivotSynthetique(
+        duree: 2760, fc: { t in travail.contains { t >= $0.iDebut && t <= $0.iFin } ? fcRep : 120 }, tours: tours
+    )
+}
+
+@Test func d037UnTourActifDeclareSousLeFiltreDeFcEstUneRepetition() throws {
+    // D-037 : FC de fin 145 < subtHrLo − 5 (155). Les tours « actif » d'un entraînement structuré restent des
+    // répétitions : la séance est un sous-seuil 3×10′, et la FC de fin est celle mesurée.
+    let pivot = troisFoisDixStructure(fcRep: 145)
+    let reps = try repetitionsDe(pivot)
+    #expect(reps.repetitions.count == 3)
+    #expect(reps.repetitions.map(\.fcFin) == [145, 145, 145])
+    #expect(reps.format == "3×10′")
+    #expect(try typeDeSeance(pivot) == .sousSeuil)
+}
+
+@Test func d037UnTourManuelSousLeFiltreDeFcResteExclu() throws {
+    // D-037 : le filtre de FC de fin (07 règle 2) reste pour les tours manuels, sans intensité déclarée.
+    let pivot = pivotSynthetique(
+        duree: 1020, fc: { t in t >= 300 && t < 900 ? 145 : 120 }, tours: troisTours(debut: 300, duree: 120, repos: 120)
+    )
+    #expect(try repetitionsDe(pivot).repetitions.isEmpty)
+}
+
+@Test func d037UneRepetitionDeclareeSousLeFiltreNeCompteQueSesMinutesMesurees() throws {
+    // D-037 : une répétition admise sous le filtre ne prend pas « sous-seuil » d'un seul tenant (D-001). Ses échantillons
+    // sont classés un à un : à 145 bpm, sous la bande basse (148,2), ils restent faciles.
+    let intrinseque = try calculerSeanceIntrinseque(troisFoisDixStructure(fcRep: 145), parametresSynthetiques)
+    #expect(intrinseque.minutes.subt == 0)
+    #expect(intrinseque.minutes.hard == 0)
+}
+
+@Test func d037UneRepetitionDeclareeAuDessusDuFiltreGardeLaRegleMixte() throws {
+    // D-001 inchangé : FC de fin 164 ≥ 155, chaque répétition compte 10 min de sous-seuil.
+    let intrinseque = try calculerSeanceIntrinseque(troisFoisDixStructure(fcRep: 164), parametresSynthetiques)
+    #expect(intrinseque.minutes.subt == 30)
+}

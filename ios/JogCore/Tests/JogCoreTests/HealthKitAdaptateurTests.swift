@@ -264,12 +264,14 @@ private func entrainementPersonnalise(
     #expect(avec.repetitions.allSatisfy { $0.duree_s == 360 })
 }
 
-@Test func lesFiltresDeDureeEtDeFcRestentAppliquesAuxEtapesDeTravail() throws {
-    // Étapes de travail trop courtes (100 s), ou à 140 bpm (sous 155) : aucune répétition.
+@Test func leFiltreDeDureeResteAppliqueAuxEtapesDeTravailMaisPasCeluiDeFc() throws {
+    // Étapes de travail trop courtes (100 s) : aucune répétition (07 règle 2). À 140 bpm (sous 155), les étapes déclarées
+    // restent des répétitions (D-037), avec leur FC de fin mesurée.
     let courtes = try calculerSeanceIntrinseque(try pivotDe(entrainementPersonnalise(duree: 100, recuperation: 408)), parametresHK)
-    let sansFc = try calculerSeanceIntrinseque(try pivotDe(entrainementPersonnalise(duree: 360, recuperation: 408, fcTravail: 140)), parametresHK)
+    let sousLeFiltre = try calculerSeanceIntrinseque(try pivotDe(entrainementPersonnalise(duree: 360, recuperation: 408, fcTravail: 140)), parametresHK)
     #expect(courtes.repetitions.isEmpty)
-    #expect(sansFc.repetitions.isEmpty)
+    #expect(sousLeFiltre.repetitions.count == 4)
+    #expect(sousLeFiltre.repetitions.allSatisfy { $0.fcFin < 155 })
 }
 
 /// Tours manuels (type 3) de 6 min à 170 bpm, séparés de `ecart` s à 130 bpm, sans étape ni intensité : une séance
