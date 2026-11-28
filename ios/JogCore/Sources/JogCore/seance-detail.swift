@@ -51,8 +51,10 @@ public struct DetailSeance: Sendable {
     public var tours: [TourKm]
     /// Part (0–1) de la durée avec FC ≤ easyCap ; nil sans FC.
     public var partSousPlafond: Double?
-    /// Temps (s) des premiers 50 % de la distance, puis du reste.
+    /// Temps (s) des premiers 50 % de la distance, puis du reste. Course : sur la portion de référence (D-038).
     public var moities: (s1: Double, s2: Double)?
+    /// Course : bornes (km depuis le début de la séance) de la portion de référence (D-038), nil si c'est toute la séance.
+    public var portionCourse_km: ClosedRange<Double>?
     public var efficacite: CourbeEfficacite?
 
 }
@@ -71,13 +73,19 @@ public func detailSeance(
     // Cadence moyenne : pas/min de chaque échantillon pondérés par sa durée.
     let cadence = pivot.flux.cadence ?? []
     let duree = cadence.reduce(0.0) { $0 + $1.duree_s }
+    // Course : tours au km et moitiés sur la portion de référence seule (D-038), sans échauffement ni retour au calme.
+    let effort = course ? effortDeReference(g, pivot.tours) : nil
+    let portion = effort.map { $0.debut...$0.fin } ?? 0...max(0, g.n - 1)
+    let entiere = portion == 0...max(0, g.n - 1)
     return DetailSeance(
         trace: trace(pivot.flux.positions ?? [], g),
         cadence: duree > 0 ? cadence.reduce(0.0) { $0 + $1.ppm * $1.duree_s } / duree : nil,
         points: points(g, ga),
-        tours: toursKm(g, ga),
+        tours: toursKm(g, ga, portion),
         partSousPlafond: type == .footing || type == .footingLignesDroites ? partSous(g, p.easyCap) : nil,
-        moities: course ? moitiesCourse(g) : nil,
+        moities: course ? moitiesCourse(g, portion) : nil,
+        portionCourse_km: course && !entiere && g.n > 0
+            ? g.distance_m[portion.lowerBound] / 1000...g.distance_m[min(portion.upperBound + 1, g.n - 1)] / 1000 : nil,
         efficacite: type == .sortieLongue ? courbeEfficacite(g, ga, segmentsMp) : nil
     )
 }
@@ -125,13 +133,17 @@ func trace(_ positions: [Position], _ g: GrilleSeance) -> [PointTrace] {
     }
 }
 
-/// Tours au kilomètre, découpés sur la distance brute.
-func toursKm(_ g: GrilleSeance, _ ga: GrilleSeance) -> [TourKm] {
+/// Tours au kilomètre, découpés sur la distance brute, dans les échantillons `portion` (toute la séance par défaut). Le
+/// km d'un tour se compte depuis le début de la portion.
+func toursKm(_ g: GrilleSeance, _ ga: GrilleSeance, _ portion: ClosedRange<Int>? = nil) -> [TourKm] {
     guard g.n > 1 else { return [] }
+    let debut = portion?.lowerBound ?? 0
+    let fin = min(portion.map { $0.upperBound + 1 } ?? g.n - 1, g.n - 1)
+    guard fin > debut else { return [] }
     var tours: [TourKm] = []
-    var a = 0
-    var borne = g.distance_m[0] + 1000
-    for i in 1..<g.n where g.distance_m[i] >= borne || i == g.n - 1 {
+    var a = debut
+    var borne = g.distance_m[debut] + 1000
+    for i in (debut + 1)...fin where g.distance_m[i] >= borne || i == fin {
         if g.distance_m[i] - g.distance_m[a] >= 100, let al = allure(g.distance_m, g.t_s, a, i),
             let aj = allure(ga.distance_m, g.t_s, a, i) {
             var fc = 0.0, poids = 0.0
@@ -143,7 +155,7 @@ func toursKm(_ g: GrilleSeance, _ ga: GrilleSeance) -> [TourKm] {
                 }
             }
             tours.append(TourKm(
-                km: (g.distance_m[i] - g.distance_m[0]) / 1000, allure_skm: al, ajustee_skm: aj,
+                km: (g.distance_m[i] - g.distance_m[debut]) / 1000, allure_skm: al, ajustee_skm: aj,
                 fc: poids > 0 ? fc / poids : nil, dPlus_m: dPlus
             ))
         }
@@ -163,14 +175,20 @@ func partSous(_ g: GrilleSeance, _ plafond: Double) -> Double? {
     return total > 0 ? sous / total : nil
 }
 
-/// Moitiés de course (04) : temps à 50 % de la distance, interpolé.
-func moitiesCourse(_ g: GrilleSeance) -> (s1: Double, s2: Double)? {
-    guard g.n > 1, let d0 = g.distance_m.first, let dN = g.distance_m.last, dN > d0 else { return nil }
+/// Moitiés de course (04) : temps à 50 % de la distance, interpolé, dans les échantillons `portion` (toute la séance
+/// par défaut).
+func moitiesCourse(_ g: GrilleSeance, _ portion: ClosedRange<Int>? = nil) -> (s1: Double, s2: Double)? {
+    guard g.n > 1 else { return nil }
+    let a = portion?.lowerBound ?? 0
+    let b = min(portion.map { $0.upperBound + 1 } ?? g.n - 1, g.n - 1)
+    guard b > a else { return nil }
+    let d0 = g.distance_m[a], dN = g.distance_m[b]
+    guard dN > d0 else { return nil }
     let mi = (d0 + dN) / 2
-    guard let i = g.distance_m.firstIndex(where: { $0 >= mi }), i > 0 else { return nil }
+    guard let i = (a...b).first(where: { g.distance_m[$0] >= mi }), i > a else { return nil }
     let u = (mi - g.distance_m[i - 1]) / (g.distance_m[i] - g.distance_m[i - 1])
-    let t = g.t_s[i - 1] + u * (g.t_s[i] - g.t_s[i - 1]) - g.t_s[0]
-    return (t, g.t_s[g.n - 1] - g.t_s[0] - t)
+    let t = g.t_s[i - 1] + u * (g.t_s[i] - g.t_s[i - 1]) - g.t_s[a]
+    return (t, g.t_s[b] - g.t_s[a] - t)
 }
 
 /// Courbe d'efficacité (04) sur les portions retenues du découplage. nil si le découplage n'est pas mesurable.

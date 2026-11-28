@@ -12,12 +12,16 @@ private func auFormatDesGoldens(_ valeur: JSONValue) -> JSONValue {
     return .object(champs)
 }
 
-/// Adaptateur du lot 5 (D-025) : `dPlus_m` est apparu après la fabrication des goldens, qui ne le portent pas. La sortie
-/// comparée perd cette clé, et seulement celle-là, partout où une séance est sérialisée (récursivement).
+/// Clés de séance apparues après la fabrication des goldens, qui ne les portent pas : `dPlus_m` (lot 5, D-025) et
+/// `fcCourse_bpm` (D-038, vérifiée par les tests d038 de SeanceReglesSpecTests).
+private let CLES_APRES_GOLDENS: Set<String> = ["dPlus_m", "fcCourse_bpm"]
+
+/// Adaptateur : la sortie comparée perd les clés de `CLES_APRES_GOLDENS`, et seulement celles-là, partout où une séance
+/// est sérialisée (récursivement).
 func sansDPlusDesGoldens(_ valeur: JSONValue) -> JSONValue {
     switch valeur {
     case let .object(champs):
-        return .object(champs.filter { $0.key != "dPlus_m" }.mapValues(sansDPlusDesGoldens))
+        return .object(champs.filter { !CLES_APRES_GOLDENS.contains($0.key) }.mapValues(sansDPlusDesGoldens))
     case let .array(elements):
         return .array(elements.map(sansDPlusDesGoldens))
     default:

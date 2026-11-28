@@ -201,7 +201,7 @@ enum ModeleSeances {
         switch s.type {
         case .course, .test:
             let temps = s.temps_s.map(formatTempsCourse)
-            return joint([temps, allure(s.allureMoy_skm ?? tempsParKm(s)).map { "\($0)/km" }])
+            return joint([temps, allure(allureCourse(s) ?? s.allureMoy_skm).map { "\($0)/km" }])
         case .sousSeuil:
             return joint([km, duree(s.duree_min), allureRepetitions(s).map { "rép. \($0)/km" }])
         case .footing, .footingLignesDroites, .sortieLongue, .seanceQualite:
@@ -367,10 +367,11 @@ enum ModeleSeances {
         return formatAllure(allures.reduce(0, +) / Double(allures.count))
     }
 
-    /// Allure d'une course à partir de son temps et de sa distance, nil si l'un manque.
-    private static func tempsParKm(_ s: SeanceVue) -> Double? {
-        guard let temps = s.temps_s, s.km > 0 else { return nil }
-        return temps / s.km
+    /// Allure (s/km) d'une course ou d'un test : son temps sur sa distance de référence (D-038), sans échauffement ni
+    /// retour au calme. nil si l'un manque.
+    static func allureCourse(_ s: SeanceVue) -> Double? {
+        guard let temps = s.temps_s, let km = s.distanceRef_km, km > 0 else { return nil }
+        return temps / km
     }
 
     /// Les morceaux présents, séparés par « · ».

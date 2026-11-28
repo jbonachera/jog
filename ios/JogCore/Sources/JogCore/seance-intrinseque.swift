@@ -89,7 +89,8 @@ func calculerSeanceIntrinsequeAvec(
         distanceRef_km: effort?.distance_km,
         temps_s: enCourse ? effort?.temps_s ?? resume.duree_s : nil,
         repetitionsEstimees: estimees,
-        dPlus_m: denivelePositif(g)
+        dPlus_m: denivelePositif(g),
+        fcCourse_bpm: effort?.fcMoy
     )
 }
 

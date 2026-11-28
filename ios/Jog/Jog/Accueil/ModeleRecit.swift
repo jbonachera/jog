@@ -74,7 +74,9 @@ enum ModeleRecit {
 
         case .course:
             let temps = s.temps_s ?? s.duree_min * 60
-            var phrase = "Soit" + allure.dropFirst(2)
+            // Allure sur la distance de référence (D-038) : sans échauffement ni retour au calme.
+            let allureCourse = ModeleSeances.allureCourse(s).map { " à **\(formatAllure($0))/km**" } ?? allure
+            var phrase = "Soit" + allureCourse.dropFirst(2)
             if let km = s.distanceRef_km, let v = vdot(distance_m: km * 1000, temps_min: temps / 60) {
                 phrase += " et un VDOT de **\(nombre(v, 1))**"
                 if let niveau {

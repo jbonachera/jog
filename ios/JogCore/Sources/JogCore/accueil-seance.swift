@@ -85,6 +85,8 @@ private struct IndexCartes {
     // Valeurs de jauge, calculées une fois par séance et parallèles à `seances` : les jauges lisent ces tableaux par
     // indices, sans copier de séance ni recalculer pour chaque membre de l'échantillon.
     let fcMoy: [Double?]
+    /// FC de la portion de référence des courses et tests (D-038) ; à défaut (séance mémorisée avant), la FC moyenne.
+    let fcCourse: [Double?]
     let ef: [Double?]
     let fcFin: [Double?]
     let allureNorm: [Double?]
@@ -128,6 +130,7 @@ private struct IndexCartes {
         self.coursesParDistance = coursesParDistance
         self.globaux = globaux
         self.fcMoy = vue.seances.map { $0.fcMoy }
+        self.fcCourse = vue.seances.map { $0.fcCourse_bpm ?? $0.fcMoy }
         self.ef = vue.seances.map { $0.ef }
         self.fcFin = vue.seances.map { (s: SeanceVue) -> Double? in moyenneDesFinies(s.repetitions.map { $0.fcFin }) }
         self.allureNorm = vue.seances.map { allureNormSeance($0, globaux) }
@@ -219,7 +222,7 @@ private struct IndexCartes {
         )
     }
 
-    /// FC moyenne d'une course (04) : trait et bande sur les courses et tests de même distance, antérieurs à elle, sur tout
+    /// FC moyenne d'une course (04), sur sa portion de référence (D-038) : trait et bande sur les courses et tests de même distance, antérieurs à elle, sur tout
     /// l'historique ; au moins 2 (D-026, point de décision 9 pour la distance).
     private func jaugeFcCourse(_ i: Int) -> JaugeSeance {
         var ech: ArraySlice<Int> = []
@@ -227,7 +230,7 @@ private struct IndexCartes {
             ech = serie.indices[0..<premierIndice(serie.jours, atteignant: jours[i])]
         }
         return jaugeSeance(
-            .fcMoy, fcMoy[i], fcMoy, ech, precision: PRECISION.bpm, sens: .deuxCotes,
+            .fcMoy, fcCourse[i], fcCourse, ech, precision: PRECISION.bpm, sens: .deuxCotes,
             minimum: ACCUEIL.minCoursesMemeDistance
         )
     }

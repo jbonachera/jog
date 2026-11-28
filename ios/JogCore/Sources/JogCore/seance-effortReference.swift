@@ -1,10 +1,15 @@
 // Distance et temps de référence d'une course ou d'un test (07, règle 1 ; D-038). L'échauffement et le retour au calme
 // ne comptent pas : sans cela, un test 5 km encadré de 3,6 km de footing devient un 10 km lent.
 
-/// Distance standard (km) et temps (s) d'une course ou d'un test.
+/// Distance standard (km) et temps (s) d'une course ou d'un test, avec ses bornes dans la grille (indices inclus) et sa
+/// FC moyenne. Les métriques de la course (allure, FC, gestion de course, moitiés) portent sur ces bornes seules.
 struct EffortReference: Equatable {
     let distance_km: Double
     let temps_s: Double
+    let debut: Int
+    let fin: Int
+    /// FC moyenne pondérée par dt sur les bornes, nil sans mesure.
+    let fcMoy: Double?
 }
 
 /// Effort de référence d'une course ou d'un test (D-038) :
@@ -24,14 +29,27 @@ func effortDeReference(_ g: GrilleSeance, _ tours: [Tour]) -> EffortReference? {
     let temps = (a...b).reduce(0.0) { $0 + g.dt_s[$1] }
     guard km > 0 else { return nil }
 
-    if case .autre = distanceCourse(km) {
-        if let couverte = DISTANCES_STANDARD_KM.last(where: { $0 < km }),
-           let meilleur = meilleurPassage(g, a, b, couverte * 1000) {
-            return EffortReference(distance_km: couverte, temps_s: meilleur)
-        }
-        return EffortReference(distance_km: distanceStandardProche(km), temps_s: temps)
+    if case .autre = distanceCourse(km),
+       let couverte = DISTANCES_STANDARD_KM.last(where: { $0 < km }),
+       let meilleur = meilleurPassage(g, a, b, couverte * 1000) {
+        return EffortReference(
+            distance_km: couverte, temps_s: meilleur.temps_s, debut: meilleur.debut, fin: meilleur.fin,
+            fcMoy: fcMoyenne(g, meilleur.debut, meilleur.fin)
+        )
     }
-    return EffortReference(distance_km: distanceStandardProche(km), temps_s: temps)
+    return EffortReference(
+        distance_km: distanceStandardProche(km), temps_s: temps, debut: a, fin: b, fcMoy: fcMoyenne(g, a, b)
+    )
+}
+
+/// FC moyenne pondérée par dt des échantillons a...b, nil sans mesure.
+private func fcMoyenne(_ g: GrilleSeance, _ a: Int, _ b: Int) -> Double? {
+    var somme = 0.0, poids = 0.0
+    for i in a...b where !g.fc_bpm[i].isNaN {
+        somme += g.fc_bpm[i] * g.dt_s[i]
+        poids += g.dt_s[i]
+    }
+    return poids > 0 ? somme / poids : nil
 }
 
 /// Bornes incluses de la portion de course. Les tours ne la bornent que s'ils déclarent un échauffement ou un retour au
@@ -52,10 +70,12 @@ private func distanceFin(_ g: GrilleSeance, _ i: Int) -> Double {
     g.distance_m[min(i + 1, g.n - 1)]
 }
 
-/// Temps (s) du passage le plus rapide sur `distance_m` dans les échantillons a...b, ou nil si la portion est plus
-/// courte. Fenêtre glissante sur les bornes d'échantillons ; le temps de la fenêtre est ramené à la distance exacte au
+/// Passage le plus rapide sur `distance_m` dans les échantillons a...b : temps (s) et échantillons couverts, ou nil si
+/// la portion est plus courte. Fenêtre glissante sur les bornes d'échantillons ; le temps de la fenêtre est ramené à la distance exacte au
 /// prorata, la fenêtre dépassant la distance d'au plus un échantillon.
-private func meilleurPassage(_ g: GrilleSeance, _ a: Int, _ b: Int, _ distance_m: Double) -> Double? {
+private func meilleurPassage(
+    _ g: GrilleSeance, _ a: Int, _ b: Int, _ distance_m: Double
+) -> (temps_s: Double, debut: Int, fin: Int)? {
     // Bornes k = 0...m : début de l'échantillon a + k, la dernière étant la fin de b.
     var position: [Double] = []
     var temps: [Double] = []
@@ -68,14 +88,15 @@ private func meilleurPassage(_ g: GrilleSeance, _ a: Int, _ b: Int, _ distance_m
     position.append(distanceFin(g, b))
     temps.append(t)
 
-    var meilleur: Double?
+    var meilleur: (temps_s: Double, debut: Int, fin: Int)?
     var i = 0
     for j in 1..<position.count {
         while i + 1 < j && position[j] - position[i + 1] >= distance_m { i += 1 }
         let parcourue = position[j] - position[i]
         guard parcourue >= distance_m, parcourue > 0 else { continue }
         let duree = (temps[j] - temps[i]) * distance_m / parcourue
-        if meilleur.map({ duree < $0 }) ?? true { meilleur = duree }
+        // Bornes i et j : les échantillons a + i à a + j − 1.
+        if meilleur.map({ duree < $0.temps_s }) ?? true { meilleur = (duree, a + i, a + j - 1) }
     }
     return meilleur
 }

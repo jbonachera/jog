@@ -547,6 +547,7 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
   ```
   - Le passage le plus rapide est une fenêtre glissante sur la distance cumulée de la grille, dans la portion ; son temps est ramené au prorata à la distance exacte.
   - Une séance à la distance standard garde son temps entier, comme avant.
+  - Les métriques de la course portent sur la même portion : allure = temps ÷ distance de référence ; FC moyenne de la portion (`fcCourse_bpm`, jauge FC face aux courses de même distance) ; tours au km et moitiés de la gestion de course. La courbe de FC garde toute la séance et surligne la portion. Les métriques de séance (distance, durée, charge, minutes) restent sur toute la séance.
 - **Options écartées** :
   - exclure le premier et le dernier tour, comme pour les répétitions (07, règle 2) : sur une course aux tours manuels ou automatiques, on retirerait un vrai kilomètre de course ;
   - n'utiliser que les étapes déclarées : un test lancé sans entraînement structuré resterait faux ;

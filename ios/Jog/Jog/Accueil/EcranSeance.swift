@@ -211,7 +211,9 @@ struct EcranSeance: View {
         let s = c.seance
         jauges(c, contexte: "face à ton niveau la veille")
         if let d = detail, !d.tours.isEmpty {
-            let moyenne = (s.temps_s ?? s.duree_min * 60) / s.km
+            let moyenne = ModeleSeances.allureCourse(s) ?? (s.temps_s ?? s.duree_min * 60) / s.km
+            // Distance des moitiés : la portion de référence (D-038), à défaut la séance entière.
+            let kmMoities = d.portionCourse_km.map { $0.upperBound - $0.lowerBound } ?? s.km
             Filet(titre: "Gestion de course", contexte: "allure par km")
             let domaineAllure = domaineAxe(d.tours.map(\.allure_skm), preset: .allure, reperes: [moyenne])
             Chart {
@@ -236,9 +238,9 @@ struct EcranSeance: View {
             .accessibilityLabel("Allure par kilomètre")
             if let m = d.moities {
                 Duo(cases: [
-                    .init(libelle: "1re moitié", valeur: formatTempsCourse(m.s1), detail: "\(formatAllure(m.s1 / (s.km / 2)))/km"),
+                    .init(libelle: "1re moitié", valeur: formatTempsCourse(m.s1), detail: "\(formatAllure(m.s1 / (kmMoities / 2)))/km"),
                     .init(libelle: "2de moitié", valeur: formatTempsCourse(m.s2),
-                          detail: "\(formatAllure(m.s2 / (s.km / 2)))/km\(m.s2 < m.s1 ? " · négatif" : "")", bon: m.s2 < m.s1),
+                          detail: "\(formatAllure(m.s2 / (kmMoities / 2)))/km\(m.s2 < m.s1 ? " · négatif" : "")", bon: m.s2 < m.s1),
                 ])
             }
         }
@@ -253,8 +255,10 @@ struct EcranSeance: View {
         if let d = detail {
             Filet(titre: "FC", contexte: "au fil de la course")
             CourbeDistance(series: [.init(nom: "FC", valeurs: serie(d, \.fc))],
+                           plages: d.portionCourse_km.map { [$0] } ?? [],
                            domaineY: domaineFCDistance(serie(d, \.fc).map(\.v), hrMax: c.params.hrMax),
-                           description: "FC au fil de la course")
+                           description: d.portionCourse_km == nil ? "FC au fil de la course"
+                               : "FC au fil de la séance, course surlignée")
         }
     }
 

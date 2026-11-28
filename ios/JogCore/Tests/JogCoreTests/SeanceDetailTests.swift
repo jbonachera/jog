@@ -86,3 +86,16 @@ private func grille(_ n: Int, vitesse: (Int) -> Double, fc: (Int) -> Double) -> 
     #expect(flux.positions == [Position(t_s: 10, lat: 45, lon: 5)])
     #expect(flux.cadence == [MesureCadence(t_s: 30, ppm: 170, duree_s: 60)])
 }
+
+// MARK: - D-038 : gestion de course sur la portion de référence
+
+@Test func d038ToursEtMoitiesSurLaPortionSeule() throws {
+    // 300 s d'échauffement à 3 m/s, 2 km à 4 m/s (échantillons 300 à 799), 300 s de retour à 2,5 m/s.
+    let g = grille(1100, vitesse: { $0 < 300 ? 3 : $0 < 800 ? 4 : 2.5 }, fc: { _ in 170 })
+    let tours = toursKm(g, g, 300...799)
+    #expect(tours.map(\.km) == [1, 2])
+    #expect(tours.allSatisfy { abs($0.allure_skm - 250) < 1e-9 })
+    let m = try #require(moitiesCourse(g, 300...799))
+    #expect(abs(m.s1 - 250) < 1e-9)
+    #expect(abs(m.s2 - 250) < 1e-9)
+}

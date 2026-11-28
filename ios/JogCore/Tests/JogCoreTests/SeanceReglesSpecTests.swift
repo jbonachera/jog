@@ -450,3 +450,19 @@ private func testCinqKmEncadre(tours: [Tour]) -> ActivitePivot {
     #expect(s.distanceRef_km == 5)
     #expect(s.temps_s == 750)
 }
+
+@Test func d038LaFcDeCourseNeCompteQueLaPortionDeReference() throws {
+    // FC 140 à l'échauffement et au retour, 185 pendant les 5 km.
+    let fc = fcParBlocs([(600, 140), (1250, 185), (600, 140)])
+    let pivot = pivotSynthetique(
+        duree: 2450, fc: fc, vitesse: { t in t < 600 ? 3 : t < 1850 ? 4 : 2.5 }, nom: "Test 5k"
+    )
+    let s = try calculerSeanceIntrinseque(pivot, parametresSynthetiques)
+    #expect(abs(try #require(s.fcCourse_bpm) - 185) < 0.5)
+    #expect(try #require(s.fcMoy) < 170)
+}
+
+@Test func d038UnFootingNaPasDeFcDeCourse() throws {
+    let s = try calculerSeanceIntrinseque(pivotSynthetique(duree: 1200), parametresSynthetiques)
+    #expect(s.fcCourse_bpm == nil)
+}
