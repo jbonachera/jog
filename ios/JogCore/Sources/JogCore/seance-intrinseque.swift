@@ -63,6 +63,7 @@ func calculerSeanceIntrinsequeAvec(
         minutes.hard * POIDS_CHARGE.hard
 
     let resume = resumer(g)
+    let effort = enCourse ? effortDeReference(g, pivot.tours) : nil
 
     return SeanceIntrinseque(
         cleSource: pivot.cleSource,
@@ -85,8 +86,8 @@ func calculerSeanceIntrinsequeAvec(
         fcPic: calculerFcPic(g),
         decouplage: calculerDecouplage(g, segmentsMp),
         lignesDroites: reps.repetitions.isEmpty && detecterLignesDroites(g),
-        distanceRef_km: enCourse && resume.km > 0 ? distanceStandardProche(resume.km) : nil,
-        temps_s: enCourse ? resume.duree_s : nil,
+        distanceRef_km: effort?.distance_km,
+        temps_s: enCourse ? effort?.temps_s ?? resume.duree_s : nil,
         repetitionsEstimees: estimees,
         dPlus_m: denivelePositif(g)
     )

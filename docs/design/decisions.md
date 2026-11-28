@@ -531,3 +531,27 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Impacts** : type de séance (07, règle 2), format, répétitions hors sous-seuil (signal 4), réponse à l'effort (signal 3), nuage P3, minutes par intensité et charge des seules répétitions concernées. Les cas dorés n'ont pas de tour `actif` sous le filtre : ils ne changent pas.
 - **À valider sur données réelles** : la part de séances structurées qui passent de footing à sous-seuil sur l'historique.
 - **Fichiers modifiés** : [04-metriques.md](04-metriques.md), [07-donnees.md](07-donnees.md), [contrats.md](../implementation/contrats.md).
+
+## D-038 · Échauffement et retour au calme d'une course ou d'un test
+
+- **Date** : 2026-11-28
+- **Question** : La distance de référence d'une course ou d'un test est la distance standard la plus proche de toute la séance (07, règle 1). Que faire de l'échauffement et du retour au calme ?
+- **Constat** (séance du 2026-11-28, « 5K Race », marquée test) : 1,70 km d'échauffement, 5,03 km en 1266 s, 1,88 km de retour au calme. Les 8,61 km tombent plus près de 10 km que de 5 km : la séance devient un 10 km en 45 min, et le VDOT, le niveau et les records sont faux.
+- **Décision** :
+  ```
+  portion = les tours de travail, si des tours déclarent un échauffement ou un retour (entraînement structuré)
+            sinon toute la séance
+  si la portion est à 3 % d'une distance standard D   → D, temps de la portion
+  sinon si elle dépasse une distance standard         → la plus grande D couverte, temps du passage le plus rapide sur D
+  sinon (moins de 5 km)                               → distance standard la plus proche, temps de la portion
+  ```
+  - Le passage le plus rapide est une fenêtre glissante sur la distance cumulée de la grille, dans la portion ; son temps est ramené au prorata à la distance exacte.
+  - Une séance à la distance standard garde son temps entier, comme avant.
+- **Options écartées** :
+  - exclure le premier et le dernier tour, comme pour les répétitions (07, règle 2) : sur une course aux tours manuels ou automatiques, on retirerait un vrai kilomètre de course ;
+  - n'utiliser que les étapes déclarées : un test lancé sans entraînement structuré resterait faux ;
+  - prendre le meilleur passage même avec des étapes : la montre donne déjà les bornes exactes du test.
+- **Raison** : un test sur 5 km se court presque toujours encadré d'un footing. Le passage le plus rapide sur la plus grande distance couverte retrouve l'effort sans rien demander à l'athlète (principe 2).
+- **Impacts** : `distanceRef_km` et `temps_s` des courses et tests, donc VDOT, niveau (D-027), records, niveau estimé (P5) et équivalences de l'écran Séance. Une course plus longue qu'une distance standard et hors tolérance (15 km, 30 km) prend désormais le meilleur passage sur 10 km ou sur le semi, au lieu de la distance la plus proche au temps total. Les séances recalculées après rechargement (D-033) ou resynchronisation changent ; les cas dorés n'ont pas de course hors tolérance.
+- **À valider sur données réelles** : un 10 km dont le GPS mesure moins de 9,7 km tombe sur le meilleur 5 km ; si cela arrive, élargir la tolérance basse.
+- **Fichiers modifiés** : [07-donnees.md](07-donnees.md).

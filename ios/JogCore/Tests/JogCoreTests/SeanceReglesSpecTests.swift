@@ -391,3 +391,62 @@ private func troisFoisDixStructure(fcRep: Float) -> ActivitePivot {
     let intrinseque = try calculerSeanceIntrinseque(troisFoisDixStructure(fcRep: 164), parametresSynthetiques)
     #expect(intrinseque.minutes.subt == 30)
 }
+
+// MARK: - D-038 : distance et temps de référence d'une course ou d'un test
+
+/// Test 5 km encadré : 600 s d'échauffement à 3 m/s (1,8 km), 1250 s à 4 m/s (5 km), 600 s de retour à 2,5 m/s
+/// (1,5 km). 8,3 km en tout : la distance standard la plus proche serait 10 km.
+private func testCinqKmEncadre(tours: [Tour]) -> ActivitePivot {
+    pivotSynthetique(
+        duree: 2450,
+        vitesse: { t in t < 600 ? 3 : t < 1850 ? 4 : 2.5 },
+        tours: tours,
+        nom: "Test 5k"
+    )
+}
+
+@Test func d038LesEtapesDEchauffementEtDeRetourNeComptentPasDansLeTest() throws {
+    let tours = [
+        Tour(iDebut: 0, iFin: 599, declenchement: .inconnu, intensite: .echauffement),
+        Tour(iDebut: 600, iFin: 1849, declenchement: .inconnu, intensite: .actif),
+        Tour(iDebut: 1850, iFin: 2449, declenchement: .inconnu, intensite: .retour),
+    ]
+    let s = try calculerSeanceIntrinseque(testCinqKmEncadre(tours: tours), parametresSynthetiques)
+    #expect(s.marquage == .test)
+    #expect(s.distanceRef_km == 5)
+    #expect(s.temps_s == 1250)
+}
+
+@Test func d038SansEtapesLeTestPrendLeMeilleurPassageSurLaPlusGrandeDistanceCouverte() throws {
+    let s = try calculerSeanceIntrinseque(testCinqKmEncadre(tours: []), parametresSynthetiques)
+    #expect(s.distanceRef_km == 5)
+    #expect(abs(try #require(s.temps_s) - 1250) < 1)
+}
+
+@Test func d038DesToursManuelsNeBornentPasLaCourse() throws {
+    let tours = [
+        Tour(iDebut: 0, iFin: 599, declenchement: .manuel),
+        Tour(iDebut: 600, iFin: 1849, declenchement: .manuel),
+        Tour(iDebut: 1850, iFin: 2449, declenchement: .manuel),
+    ]
+    let s = try calculerSeanceIntrinseque(testCinqKmEncadre(tours: tours), parametresSynthetiques)
+    #expect(s.distanceRef_km == 5)
+    #expect(abs(try #require(s.temps_s) - 1250) < 1)
+}
+
+@Test func d038UneCourseALaDistanceStandardGardeSonTempsEntier() throws {
+    // 5,05 km à 4 m/s : à 3 % de 5 km, la séance entière est la course.
+    let s = try calculerSeanceIntrinseque(
+        pivotSynthetique(duree: 1263, vitesse: { _ in 4 }, competition: true), parametresSynthetiques
+    )
+    #expect(s.distanceRef_km == 5)
+    #expect(s.temps_s == 1263)
+}
+
+@Test func d038UneCoursePlusCourteQueCinqKmGardeLaDistanceLaPlusProche() throws {
+    let s = try calculerSeanceIntrinseque(
+        pivotSynthetique(duree: 750, vitesse: { _ in 4 }, competition: true), parametresSynthetiques
+    )
+    #expect(s.distanceRef_km == 5)
+    #expect(s.temps_s == 750)
+}
