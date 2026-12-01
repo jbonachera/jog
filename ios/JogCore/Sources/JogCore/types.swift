@@ -201,10 +201,12 @@ public struct Flux: Codable, Sendable, Equatable {
     public var positions: [Position]?
     /// Cadence (pas/min) des échantillons de pas de Santé, triés. nil sans pas.
     public var cadence: [MesureCadence]?
+    /// Température extérieure (°C) relevée par la montre au départ (D-039). nil sans mesure (tapis, autre app).
+    public var temperature_c: Double?
 
     public init(
         t_s: [Float], dist_m: [Float], fc_bpm: [Float]?, alt_m: [Float]?, vitesse_ms: [Float]?,
-        positions: [Position]? = nil, cadence: [MesureCadence]? = nil
+        positions: [Position]? = nil, cadence: [MesureCadence]? = nil, temperature_c: Double? = nil
     ) {
         self.t_s = t_s
         self.dist_m = dist_m
@@ -213,6 +215,7 @@ public struct Flux: Codable, Sendable, Equatable {
         self.vitesse_ms = vitesse_ms
         self.positions = positions
         self.cadence = cadence
+        self.temperature_c = temperature_c
     }
 }
 
@@ -540,13 +543,16 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
     /// FC moyenne de la portion de référence d'une course ou d'un test (D-038), sans échauffement ni retour au calme ;
     /// nil hors course, sans FC, ou pour une séance mémorisée avant D-038. Clé absente du JSON quand elle est nil.
     public var fcCourse_bpm: Double?
+    /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
+    public var temperature_c: Double?
 
     public init(
         cleSource: String, date: DateCivile, debutUtc: Double, nom: String?, marquage: Marquage,
         duree_min: Double, km: Double, fcMoy: Double?, allureMoy_skm: Double?, minutes: Minutes, charge: Double,
         mp_min: Double, segmentsMp: [SegmentMp], repetitions: [Repetition], format: String?, recup_s: Double?,
         ef: Double?, fcPic: Double?, decouplage: Decouplage?, lignesDroites: Bool, distanceRef_km: Double?, temps_s: Double?,
-        repetitionsEstimees: Bool? = nil, dPlus_m: Double? = nil, fcCourse_bpm: Double? = nil
+        repetitionsEstimees: Bool? = nil, dPlus_m: Double? = nil, fcCourse_bpm: Double? = nil,
+        temperature_c: Double? = nil
     ) {
         self.cleSource = cleSource
         self.date = date
@@ -573,6 +579,7 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
         self.repetitionsEstimees = repetitionsEstimees
         self.dPlus_m = dPlus_m
         self.fcCourse_bpm = fcCourse_bpm
+        self.temperature_c = temperature_c
     }
 
     /// Décodage explicite : `repetitionsEstimees` est facultatif dans les JSON anciens (mémoire, oracle), donc lu à part.
@@ -604,6 +611,7 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
         _repetitionsEstimees = try c.decodeIfPresent(ChampNul<Bool>.self, forKey: .repetitionsEstimees) ?? ChampNul(wrappedValue: nil)
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
+        temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
     }
 }
 
@@ -637,6 +645,8 @@ public struct Seance: Codable, Sendable, Equatable {
     /// FC moyenne de la portion de référence d'une course ou d'un test (D-038), sans échauffement ni retour au calme ;
     /// nil hors course, sans FC, ou pour une séance mémorisée avant D-038. Clé absente du JSON quand elle est nil.
     public var fcCourse_bpm: Double?
+    /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
+    public var temperature_c: Double?
     public var type: TypeSeance
 
     public init(intrinseque s: SeanceIntrinseque, type: TypeSeance) {
@@ -665,6 +675,7 @@ public struct Seance: Codable, Sendable, Equatable {
         repetitionsEstimees = s.repetitionsEstimees
         dPlus_m = s.dPlus_m
         fcCourse_bpm = s.fcCourse_bpm
+        temperature_c = s.temperature_c
         self.type = type
     }
 
@@ -697,6 +708,7 @@ public struct Seance: Codable, Sendable, Equatable {
         _repetitionsEstimees = try c.decodeIfPresent(ChampNul<Bool>.self, forKey: .repetitionsEstimees) ?? ChampNul(wrappedValue: nil)
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
+        temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
         type = try c.decode(TypeSeance.self, forKey: .type)
     }
 }
@@ -730,6 +742,8 @@ public struct SeanceVue: Codable, Sendable, Equatable {
     /// FC moyenne de la portion de référence d'une course ou d'un test (D-038), sans échauffement ni retour au calme ;
     /// nil hors course, sans FC, ou pour une séance mémorisée avant D-038. Clé absente du JSON quand elle est nil.
     public var fcCourse_bpm: Double?
+    /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
+    public var temperature_c: Double?
     public var type: TypeSeance
 
     public init(seance: Seance) {
@@ -758,6 +772,7 @@ public struct SeanceVue: Codable, Sendable, Equatable {
         repetitionsEstimees = s.repetitionsEstimees
         dPlus_m = s.dPlus_m
         fcCourse_bpm = s.fcCourse_bpm
+        temperature_c = s.temperature_c
         type = seance.type
     }
 
@@ -789,6 +804,7 @@ public struct SeanceVue: Codable, Sendable, Equatable {
         _repetitionsEstimees = try c.decodeIfPresent(ChampNul<Bool>.self, forKey: .repetitionsEstimees) ?? ChampNul(wrappedValue: nil)
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
+        temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
         type = try c.decode(TypeSeance.self, forKey: .type)
     }
 }

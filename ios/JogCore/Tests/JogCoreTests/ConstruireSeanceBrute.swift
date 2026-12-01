@@ -23,6 +23,8 @@ struct ConstructeurSeance {
     var fuseau: String? = "Europe/Paris"
     var indoor = false
     var nomMarque: String?
+    /// Métadonnée `HKWeatherTemperature` telle que lue en texte (« 21.5 degC »).
+    var temperature: String?
     /// Pauses (type 1), chacune reprise à sa fin (type 2) ; une fin égale à la durée écoulée n'est pas reprise.
     var pauses: [(debut: Double, fin: Double)] = []
     /// Segments automatiques au km ou au mile (type 7), qui se chevauchent.
@@ -65,6 +67,7 @@ struct ConstructeurSeance {
         var metadonnees: [String: Any] = ["HKIndoorWorkout": indoor ? "1" : "0", "HKAverageMETs": "9.1 kcal/hr·kg"]
         if let fuseau { metadonnees["HKTimeZone"] = fuseau }
         if let nomMarque { metadonnees["HKWorkoutBrandName"] = nomMarque }
+        if let temperature { metadonnees["HKWeatherTemperature"] = temperature }
 
         var evenements: [[String: Any]] = []
         for pause in pauses {

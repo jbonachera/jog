@@ -9,8 +9,8 @@ public let REGLES_VERSION = "1.1.0"
 
 // Formats des données mémorisées (ADR 0006, 0009).
 /// FORMAT_SEANCE : entrée `seance:*` de derive, et partie de sa clé (3 : répétitions estimées hors de la classification,
-/// D-021 ; 2 : fcPic, D-019).
-public let FORMAT_SEANCE = 3
+/// D-021 ; 2 : fcPic, D-019 ; 4 : température, D-039).
+public let FORMAT_SEANCE = 4
 /// VERSION_ESTIMATION : version du détecteur des répétitions estimées (D-021), dans la clé de mémorisation de ②a. À monter
 /// à chaque changement de son résultat.
 public let VERSION_ESTIMATION = 2  // 2 : les répétitions estimées classent les minutes (2026-10-28)

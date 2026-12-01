@@ -90,7 +90,8 @@ func calculerSeanceIntrinsequeAvec(
         temps_s: enCourse ? effort?.temps_s ?? resume.duree_s : nil,
         repetitionsEstimees: estimees,
         dPlus_m: denivelePositif(g),
-        fcCourse_bpm: effort?.fcMoy
+        fcCourse_bpm: effort?.fcMoy,
+        temperature_c: pivot.flux.temperature_c
     )
 }
 

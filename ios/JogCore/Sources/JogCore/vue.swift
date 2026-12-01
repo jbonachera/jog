@@ -211,6 +211,8 @@ public func empreinteEntrees(
 ) throws -> String {
     var champs: [String] = [
         "REGLES_VERSION=\(REGLES_VERSION)", "VERSION_ESTIMATION=\(versionEstimation)", "VERSION_DENIVELE=\(versionDenivele)",
+        // D-039 : une Vue en cache d'un format de séance plus ancien (sans température) n'est pas servie.
+        "FORMAT_SEANCE=\(FORMAT_SEANCE)",
     ]
 
     let triees = activites.sorted { $0.cleSource < $1.cleSource }

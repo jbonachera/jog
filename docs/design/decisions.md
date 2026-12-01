@@ -556,3 +556,30 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Impacts** : `distanceRef_km` et `temps_s` des courses et tests, donc VDOT, niveau (D-027), records, niveau estimé (P5) et équivalences de l'écran Séance. Une course plus longue qu'une distance standard et hors tolérance (15 km, 30 km) prend désormais le meilleur passage sur 10 km ou sur le semi, au lieu de la distance la plus proche au temps total. Les séances recalculées après rechargement (D-033) ou resynchronisation changent ; les cas dorés n'ont pas de course hors tolérance.
 - **À valider sur données réelles** : un 10 km dont le GPS mesure moins de 9,7 km tombe sur le meilleur 5 km ; si cela arrive, élargir la tolérance basse.
 - **Fichiers modifiés** : [07-donnees.md](07-donnees.md).
+
+## D-039 · Historique d'un exercice sur l'écran Séance
+
+- **Date** : 2026-12-01
+- **Question** : Depuis une séance structurée (3×10′), comment voir la progression sur les séances du même exercice, en allure et en FC, sans quitter l'écran Séance ?
+- **Décision** :
+  - Une section « Historique des &lt;exercice&gt; » (« Historique des 3×10′ », « des footings », « des 10 km ») en bas de l'écran Séance, avant la source. Pas d'onglet ni de feuille.
+  - Un nuage allure × FC, une séance par point, plus rapide à droite, jusqu'à la séance consultée :
+
+    | Famille | Même exercice | Allure | FC |
+    |---|---|---|---|
+    | répétitions (sous-seuil, séance qualité) | même format | moyenne des répétitions | FC de fin de la dernière répétition |
+    | footing | distance à ±20 % | GAP (`allureMoy_skm`, D-029) | FC moyenne |
+    | course, test | même distance de référence (D-038) | temps ÷ distance | FC de la portion (`fcCourse_bpm`), à défaut FC moyenne |
+
+    La sortie longue n'a pas d'historique. Au moins 3 séances, au plus les 20 plus récentes.
+  - Toucher ou glisser sélectionne la séance la plus proche (aimantée). La sélection est pleine, la précédente et la suivante à 50 %, reliées à elle par un pointillé, les autres à 15 %. Pas de ligne entre toutes les séances. Réticule en pointillés fins, valeurs en accent sur les bords. Par défaut, la séance précédente est sélectionnée.
+  - Le détail s'écrit sous le graphe, pas en infobulle : date, allure, FC, répétitions (ou allure brute et distance, ou temps), écart de la séance consultée face à la sélection.
+  - Chaleur : un soleil (couleur d'attention) à côté du point quand la température au départ atteint 25 °C. La température vient de la métadonnée `HKWeatherTemperature` de la séance Santé, portée par le flux relu (`Flux.temperature_c`) puis par la séance (`temperature_c`).
+- **Options écartées** :
+  - courbes séparées allure et FC dans le temps, superposition par répétition, lignes d'iso-efficacité, bandeau et feuille (maquette, variantes A à E) : plus de place ou un geste de plus pour la même lecture ;
+  - relier toutes les séances : la trajectoire se brouille dès 7 points ;
+  - cercle creux pour la chaleur : se confond avec la sélection estompée.
+- **Raison** : le couple allure × FC se lit d'un coup d'œil (plus vite, ou moins de bpm, ou les deux), et le même composant sert aux trois familles.
+- **Impacts** : `FORMAT_SEANCE` passe à 4 et entre dans l'empreinte de la Vue : toutes les séances sont recalculées une fois (flux relus dans Santé) pour porter la température.
+- **À valider sur données réelles** : le seuil de 25 °C ; la dispersion des footings à ±20 % ; la présence de `HKWeatherTemperature` sur les séances d'autres apps que Exercice.
+- **Maquette** : [seance-historique.html](maquette/seance-historique.html).

@@ -159,7 +159,8 @@ public func adapterSeance(_ brute: SeanceBrute, decalageAppareil: (Date) -> Int)
             alt_m: altitudes.isEmpty ? nil : colonne(altitudes, grille),
             vitesse_ms: vitesses.isEmpty ? nil : colonne(vitesses, grille),
             positions: positions.isEmpty ? nil : positions,
-            cadence: cadence.isEmpty ? nil : cadence
+            cadence: cadence.isEmpty ? nil : cadence,
+            temperature_c: temperatureDeLaSeance(brute)
         ),
         tours: tourDeLaSeance,
         appSource: appSource,
@@ -412,6 +413,20 @@ private func decalageLocal(_ brute: SeanceBrute, decalageAppareil: (Date) -> Int
 }
 
 /// Nom de la séance s'il existe. L'app Exercice ne nomme pas ses séances.
+/// Température extérieure (°C) de la métadonnée `HKWeatherTemperature` (D-039). HealthKit la donne comme une quantité,
+/// lue en texte (« 21.5 degC », « 68 degF ») : l'unité décide de la conversion. nil sans métadonnée ou illisible.
+func temperatureDeLaSeance(_ brute: SeanceBrute) -> Double? {
+    guard let texte = brute.metadata?["HKWeatherTemperature"] else { return nil }
+    let morceaux = texte.split(separator: " ")
+    guard let premier = morceaux.first, let valeur = Double(premier), valeur.isFinite else { return nil }
+    switch morceaux.dropFirst().first.map(String.init) {
+    case "degF": return (valeur - 32) * 5 / 9
+    case "degC", nil: return valeur
+    case "K": return valeur - 273.15
+    default: return nil
+    }
+}
+
 private func nomDeLaSeance(_ brute: SeanceBrute) -> String? {
     guard let nom = brute.metadata?["HKWorkoutBrandName"], !nom.isEmpty else { return nil }
     return nom

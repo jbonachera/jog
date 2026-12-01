@@ -34,6 +34,8 @@ struct EcranSeance: View {
         let record: (temps_s: Double, nouveau: Bool)?
         /// Part (0–1) du temps de la semaine passée en sous-seuil (séances à répétitions).
         var partSemaine: Double?
+        /// Séances du même exercice jusqu'à celle-ci (D-039) ; nil sous 3 séances ou pour une sortie longue.
+        var historique: HistoriqueExercice?
     }
 
     var body: some View {
@@ -56,6 +58,13 @@ struct EcranSeance: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                if let h = c.historique {
+                    HistoriqueExerciceView(
+                        historique: h,
+                        bande: famille == .repetitions ? c.params.subtHrLo...c.params.subtHrHi : nil
+                    )
+                    .id(cleSource)
+                }
                 source(c.ecran)
             }
             .task(id: CleEcran(vue: vue, cleSource: cleSource)) {
@@ -444,7 +453,8 @@ struct EcranSeance: View {
             if total > 0 { partSemaine = semaine.reduce(0.0) { $0 + $1.minutes.subt } / total }
         }
         return Contenu(
-            seance: seance, ecran: ecran, params: paramsAuJour(seance.date), niveau: niveau, record: record, partSemaine: partSemaine
+            seance: seance, ecran: ecran, params: paramsAuJour(seance.date), niveau: niveau, record: record, partSemaine: partSemaine,
+            historique: historiqueExercice(vue.seances, cleSource: cleSource)
         )
     }
 }
