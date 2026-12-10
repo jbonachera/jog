@@ -287,8 +287,8 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     ))
     let c = try carte(seances, "cible")
 
-    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureNorm, .fcFinRecuperation])
-    let allure = try jauge(c, .allureNorm)
+    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureRepetitions, .fcFinRecuperation])
+    let allure = try jauge(c, .allureRepetitions)
     #expect(allure.trait == 303)
     #expect(allure.ecart == 1)
     let recup = try jauge(c, .fcFinRecuperation)
@@ -354,7 +354,7 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     let c = try carte(seances, "cible")
 
     #expect(c.verdict == .neutre("Répétitions estimées"))
-    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureNorm, .fcFinRecuperation])
+    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureRepetitions, .fcFinRecuperation])
     #expect(try jauge(c, .fcFinRepetitions).valeur == 172)
     #expect(try jauge(c, .fcFinRecuperation).trait == 133)
     #expect(try jauge(c, .fcFinRecuperation).valeur == 131)

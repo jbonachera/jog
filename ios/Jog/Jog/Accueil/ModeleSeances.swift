@@ -256,7 +256,7 @@ enum ModeleSeances {
         case .fcMoy: "FC moy."
         case .ef: "Efficacité"
         case .fcFinRepetitions: "FC fin"
-        case .allureNorm: "Allure"
+        case .allureRepetitions: "Allure"
         case .fcFinRecuperation: "FC récup."
         case .decouplage: "Découpl."
         case .dPlus: "D+"
@@ -281,7 +281,7 @@ enum ModeleSeances {
                 suffixeEcart: "", uniteEcart: "", reference: "d’habitude",
                 decimalesEcart: 2, borne: { ModeleApercu.nombre($0, 2) }, uniteBande: ""
             )
-        case .allureNorm:
+        case .allureRepetitions:
             return ModeleJauges.Gabarit(
                 texte: { formatAllure($0) }, lue: { formatAllure($0) + " par kilomètre" },
                 suffixeEcart: " s", uniteEcart: "secondes", reference: "d’habitude",

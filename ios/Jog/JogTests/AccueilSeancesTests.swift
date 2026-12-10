@@ -342,7 +342,7 @@ private func jaugeMain(
     let s = seance("ss", "2026-10-29", .sousSeuil, km: 14.8, dureeMin: 67, format: "2×8′")
     let c = CarteSeance(cleSource: "ss", type: .sousSeuil, verdict: .ok("Maîtrisée"), jauges: [
         jaugeMain(.fcFinRepetitions, valeur: 166, trait: 165, bande: 163...168, ecart: 1, n: 6),
-        jaugeMain(.allureNorm, valeur: 234, trait: 236, bande: 230...242, ecart: -2, n: 6),
+        jaugeMain(.allureRepetitions, valeur: 234, trait: 236, bande: 230...242, ecart: -2, n: 6),
     ])
     let jauges = ModeleSeances.carte(s, c, J: aujourdhui, fuseau: paris).jauges
     #expect(jauges.map(\.libelle) == ["FC fin", "Allure"])

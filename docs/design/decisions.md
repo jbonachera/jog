@@ -620,3 +620,11 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Décision** : l'échantillon des jauges réunit les 6 séances précédentes (sous-seuil et qualité) de même durée de répétition : le format sans le nombre (`dureeDesRepetitions` : « 3×10′ » → « 10′ »). Un format non uniforme (« 10′-8′-6′ ») reste entier. L'écran Séance titre les jauges « face à tes répétitions de 10′ ».
 - **Raison** : l'allure et les FC de fin d'une répétition dépendent de sa durée, peu du nombre de répétitions ; on garde assez de séances pour une norme.
 - **Impacts** : `echantillon(de:)` de `accueil-seance.swift`, phrase d'échantillon et contexte des jauges de l'app. L'historique de l'exercice (D-039) garde le format entier.
+
+## D-043 · Jauge d'allure des répétitions : allure courue
+
+- **Date** : 2026-12-10
+- **Question** : la jauge « Allure » des séances à répétitions (D-041) montrait l'allure normalisée à la FC de référence, qui n'est pas une allure courue. Laquelle afficher ?
+- **Décision** : la moyenne des allures des répétitions (`Repetition.allure_skm`) : temps ÷ distance de la grille (GPS lissé), ajustée à la pente (GAP, D-029). Clé `allureRepetitions` (ex-`allureNorm`). La FC reste lue par les jauges de FC de fin.
+- **Raison** : l'athlète compare le chiffre à ce qu'il a couru ; la normalisation mélangeait allure et FC dans une même jauge.
+- **Impacts** : `accueil-seance.swift`, libellé de l'app inchangé (« Allure »). L'allure normalisée reste dans Progression.

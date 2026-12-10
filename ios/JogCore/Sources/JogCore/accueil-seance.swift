@@ -12,7 +12,7 @@ public enum VerdictSeance: Sendable, Equatable {
 
 /// Jauges de la carte de séance (04, « Carte de séance »).
 public enum CleJauge: Sendable, Equatable {
-    case fcMoy, ef, fcFinRepetitions, allureNorm, fcFinRecuperation, decouplage, dPlus, vdot, charge
+    case fcMoy, ef, fcFinRepetitions, allureRepetitions, fcFinRecuperation, decouplage, dPlus, vdot, charge
 }
 
 public struct JaugeSeance: Sendable, Equatable {
@@ -94,7 +94,8 @@ private struct IndexCartes {
     let fcFinRecup: [Double?]
     /// Séances à répétitions (sous-seuil et qualité) par durée de répétition (« 10′ » pour 3×10′ et 4×10′ ; le format entier pour une pyramide), pour l'échantillon de leurs jauges (D-041).
     let parFormat: [String: Serie]
-    let allureNorm: [Double?]
+    /// Allure courue des répétitions (GPS lissé, ajustée à la pente, D-029), moyenne des répétitions (D-043).
+    let allureRepetitions: [Double?]
     let decouplage: [Double?]
     let dPlus: [Double?]
     let charge: [Double?]
@@ -149,7 +150,7 @@ private struct IndexCartes {
         self.ef = vue.seances.map { $0.ef }
         self.fcFin = vue.seances.map { (s: SeanceVue) -> Double? in moyenneDesFinies(s.repetitions.map { $0.fcFin }) }
         self.fcFinRecup = vue.seances.map { $0.fcFinRecup_bpm }
-        self.allureNorm = vue.seances.map { allureNormSeance($0, globaux) }
+        self.allureRepetitions = vue.seances.map { moyenneDesFinies($0.repetitions.map { $0.allure_skm }) }
         self.decouplage = vue.seances.map { $0.decouplage?.valeur }
         self.dPlus = vue.seances.map { $0.dPlus_m }
         self.charge = vue.seances.map { $0.charge }
@@ -213,12 +214,12 @@ private struct IndexCartes {
     }
 
     /// Jauges d'une séance à répétitions, sous-seuil ou qualité (D-041) : FC de fin de répétition, allure des répétitions
-    /// (normalisée à la FC de référence) et FC de fin de récupération, face aux séances de même format.
+    /// (courue, ajustée à la pente) et FC de fin de récupération, face aux séances de même format.
     private func jaugesRepetitions(de i: Int) -> [JaugeSeance] {
         let ech = echantillon(de: i)
         return [
             jaugeSeance(.fcFinRepetitions, fcFin[i], fcFin, ech, precision: PRECISION.bpm, sens: .hautSeulement),
-            jaugeSeance(.allureNorm, allureNorm[i], allureNorm, ech, precision: PRECISION.allureSkm, sens: .hautSeulement),
+            jaugeSeance(.allureRepetitions, allureRepetitions[i], allureRepetitions, ech, precision: PRECISION.allureSkm, sens: .hautSeulement),
             jaugeSeance(.fcFinRecuperation, fcFinRecup[i], fcFinRecup, ech, precision: PRECISION.bpm, sens: .hautSeulement),
         ]
     }
