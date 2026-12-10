@@ -243,7 +243,7 @@ enum ModeleSeances {
         case (.course, _), (.test, _):
             return cle == .fcMoy ? "courses de même distance" : "séances sous-seuil des \(semaines)"
         case (.sousSeuil, _), (.seanceQualite, _):
-            return "séances de même format précédentes"
+            return "séances précédentes de même durée de répétition"
         case (.sortieLongue, _):
             return "sorties longues des \(semaines)"
         case (.footing, _), (.footingLignesDroites, _):

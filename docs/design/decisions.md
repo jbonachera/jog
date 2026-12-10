@@ -612,3 +612,11 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Raison** : la forme d'une séance de qualité se lit dans l'allure tenue sur les répétitions et dans la façon dont la FC redescend entre elles, pas dans une moyenne diluée par l'échauffement.
 - **Impacts** : `FORMAT_SEANCE` passe à 6 et `VERSION_ESTIMATION` à 3 (les répétitions estimées portent un format ; D-041 avait mis `FORMAT_SEANCE` à 5 ; toutes les séances sont recalculées une fois pour porter `fcFinRecup_bpm`) ; nouvelle clé de séance `fcFinRecup_bpm` (absente du JSON quand elle est nil, relue nil pour les séances mémorisées avant) ; `CleJauge.fcFinRecuperation` (« FC récup. »). La phrase d'échantillon dit « séances de même format précédentes ». [04](04-metriques.md), « Carte de séance ».
 - **À valider sur données réelles** : la fiabilité de la FC lissée en fin de récupération courte (30 à 60 s) ; le nombre de séances atteignant le minimum de 4 à même format.
+
+## D-042 · Échantillon des répétitions : même durée de répétition
+
+- **Date** : 2026-12-10
+- **Question** : D-041 compare une séance à répétitions aux séances de même format ; faut-il séparer 3×10′ et 4×10′ ?
+- **Décision** : l'échantillon des jauges réunit les 6 séances précédentes (sous-seuil et qualité) de même durée de répétition : le format sans le nombre (`dureeDesRepetitions` : « 3×10′ » → « 10′ »). Un format non uniforme (« 10′-8′-6′ ») reste entier. L'écran Séance titre les jauges « face à tes répétitions de 10′ ».
+- **Raison** : l'allure et les FC de fin d'une répétition dépendent de sa durée, peu du nombre de répétitions ; on garde assez de séances pour une norme.
+- **Impacts** : `echantillon(de:)` de `accueil-seance.swift`, phrase d'échantillon et contexte des jauges de l'app. L'historique de l'exercice (D-039) garde le format entier.

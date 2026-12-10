@@ -106,13 +106,13 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
 }
 
 @Test func leFormatSepareLesEchantillonsEtMelangeSousSeuilEtQualite() throws {
-    // D-041 : une séance de 3×10′ ne se compare qu'aux séances 3×10′ : les 3×3′ (FC de fin 100) n'entrent pas. Un sous-seuil
+    // D-041, D-042 : une séance de 3×10′ se compare aux répétitions de 10′ (3×, 4×, 5×) : les 3×3′ (FC de fin 100) n'entrent pas. Un sous-seuil
     // et une séance qualité de même format se mélangent. Une séance sans format n'a pas d'échantillon.
     var seances = [
         seance("a", try jour(-10), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"),
-        seance("b", try jour(-20), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
+        seance("b", try jour(-20), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 152)], format: "4×10′"),
         seance("c", try jour(-30), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 154)], format: "3×10′"),
-        seance("d", try jour(-40), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 156)], format: "3×10′"),
+        seance("d", try jour(-40), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 156)], format: "5×10′"),
     ]
     for k in 1...5 {
         seances.append(seance(
@@ -434,4 +434,11 @@ func mesureCartesSeances() throws {
 
     let avec = seance("a", try jour(0), .sousSeuil, fcFinRecup: 131)
     #expect(try JSONDecoder().decode(SeanceVue.self, from: JSONEncoder().encode(avec)).fcFinRecup_bpm == 131)
+}
+
+@Test func laDureeDesRepetitionsIgnoreLeurNombre() {
+    // D-042 : la clé de comparaison est la durée des répétitions ; un format non uniforme reste entier.
+    #expect(dureeDesRepetitions("3×10′") == "10′")
+    #expect(dureeDesRepetitions("6×2.5′") == "2.5′")
+    #expect(dureeDesRepetitions("10′-8′-6′") == "10′-8′-6′")
 }

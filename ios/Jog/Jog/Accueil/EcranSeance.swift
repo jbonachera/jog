@@ -188,7 +188,7 @@ struct EcranSeance: View {
             .frame(height: 150)
             .accessibilityLabel("FC de fin de chaque répétition")
         }
-        jauges(c, contexte: s.format.map { "face à tes \($0)" } ?? "face à ton habitude")
+        jauges(c, contexte: s.format.map { "face à tes répétitions de \(dureeDesRepetitions($0))" } ?? "face à ton habitude")
         if let tableau = c.ecran.tableau {
             Filet(titre: "Les répétitions")
             TableauVue(tableau: tableau)

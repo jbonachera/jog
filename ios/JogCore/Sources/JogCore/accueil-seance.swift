@@ -92,7 +92,7 @@ private struct IndexCartes {
     let fcFin: [Double?]
     /// FC de fin de récupération (D-041).
     let fcFinRecup: [Double?]
-    /// Séances à répétitions (sous-seuil et qualité) par format (« 3×10′ »), pour l'échantillon de leurs jauges (D-041).
+    /// Séances à répétitions (sous-seuil et qualité) par durée de répétition (« 10′ » pour 3×10′ et 4×10′ ; le format entier pour une pyramide), pour l'échantillon de leurs jauges (D-041).
     let parFormat: [String: Serie]
     let allureNorm: [Double?]
     let decouplage: [Double?]
@@ -117,7 +117,7 @@ private struct IndexCartes {
         var parFormat: [String: Serie] = [:]
         for i in ordre {
             let s = vue.seances[i]
-            guard s.type == .sousSeuil || s.type == .seanceQualite, let format = s.format else { continue }
+            guard s.type == .sousSeuil || s.type == .seanceQualite, let format = s.format.map(dureeDesRepetitions) else { continue }
             var serie = parFormat[format] ?? Serie()
             serie.jours.append(jours[i])
             serie.indices.append(i)
@@ -159,11 +159,11 @@ private struct IndexCartes {
     }
 
     /// Indices des séances de l'échantillon de la séance `i` (D-025) : même famille, datées de s − 56 à s − 1. Séances à
-    /// répétitions (sous-seuil et qualité, D-041) : les 6 précédentes de même format, des deux types, quelle que soit leur
+    /// répétitions (sous-seuil et qualité, D-041) : les 6 précédentes de même durée de répétition (`dureeDesRepetitions`), des deux types, quelle que soit leur
     /// ancienneté ; sans format, aucune. Le jour de s n'entre jamais.
     func echantillon(de i: Int) -> ArraySlice<Int> {
         if seances[i].type == .sousSeuil || seances[i].type == .seanceQualite {
-            guard let format = seances[i].format, let serie = parFormat[format] else { return [] }
+            guard let format = seances[i].format.map(dureeDesRepetitions), let serie = parFormat[format] else { return [] }
             let fin = premierIndice(serie.jours, atteignant: jours[i])
             return serie.indices[max(0, fin - ACCUEIL.seancesEchantillonSousSeuil)..<fin]
         }
@@ -404,4 +404,11 @@ private func verdictCourse(_ vdot: JaugeSeance) -> VerdictSeance {
     if ecart > ACCUEIL.bandeVdotCourse { return .ok("Au-dessus du niveau") }
     if ecart >= -ACCUEIL.bandeVdotCourse { return .ok("Conforme") }
     return .neutre("En dessous du niveau")
+}
+
+/// Clé de comparaison des séances à répétitions (D-042) : la durée des répétitions sans leur nombre (« 3×10′ » → « 10′ »).
+/// Un format non uniforme (« 10′-8′-6′ ») reste entier.
+public func dureeDesRepetitions(_ format: String) -> String {
+    guard let x = format.firstIndex(of: "×") else { return format }
+    return String(format[format.index(after: x)...])
 }
