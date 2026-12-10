@@ -39,7 +39,7 @@ private func reps(_ allures: [Double], _ fc: [Double]) -> [Repetition] {
     #expect(h.exercice == .repetitions(format: "3×10′"))
     #expect(h.points.map(\.cleSource) == ["a", "c", "e"])
     #expect(h.points[0].allure_skm == 278)
-    #expect(h.points[0].fc == 166)  // FC de fin de la dernière répétition
+    #expect(h.points[0].fc == 163)  // moyenne des FC de fin (160, 163, 166), D-040
     #expect(h.points[2].repetitions.map(\.fcFin) == [155, 157, 159])
 }
 
@@ -112,4 +112,15 @@ private func reps(_ allures: [Double], _ fc: [Double]) -> [Repetition] {
     #expect(!json.contains("temperature_c"))
     let chaude = seance("b", jour: 0, .footing, temperature: 27)
     #expect(try JSONDecoder().decode(SeanceVue.self, from: JSONEncoder().encode(chaude)).temperature_c == 27)
+}
+
+@Test func laFCDesRepetitionsEstLaMoyenneDesFCDeFinCommeLaJauge() throws {
+    let s = [
+        seance("a", jour: 0, .sousSeuil, format: "3×10′", repetitions: reps([280, 278, 276], [150, 160, 170])),
+        seance("b", jour: 7, .sousSeuil, format: "3×10′", repetitions: reps([275, 274, 273], [158, 161, 164])),
+        seance("c", jour: 14, .sousSeuil, format: "3×10′", repetitions: reps([270, 268, 266], [155, 157, 162])),
+    ]
+    let h = try #require(historiqueExercice(s, cleSource: "c"))
+    #expect(h.points[0].fc == 160)  // et non 170, la FC de la dernière répétition
+    #expect(h.points[2].fc == moyenneDesFinies(s[2].repetitions.map { $0.fcFin }))
 }

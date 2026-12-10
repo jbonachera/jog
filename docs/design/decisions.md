@@ -567,7 +567,7 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 
     | Famille | Même exercice | Allure | FC |
     |---|---|---|---|
-    | répétitions (sous-seuil, séance qualité) | même format | moyenne des répétitions | FC de fin de la dernière répétition |
+    | répétitions (sous-seuil, séance qualité) | même format | moyenne des répétitions | FC de fin de répétition moyenne (D-040) |
     | footing | distance à ±20 % | GAP (`allureMoy_skm`, D-029) | FC moyenne |
     | course, test | même distance de référence (D-038) | temps ÷ distance | FC de la portion (`fcCourse_bpm`), à défaut FC moyenne |
 
@@ -582,4 +582,15 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Raison** : le couple allure × FC se lit d'un coup d'œil (plus vite, ou moins de bpm, ou les deux), et le même composant sert aux trois familles.
 - **Impacts** : `FORMAT_SEANCE` passe à 4 et entre dans l'empreinte de la Vue : toutes les séances sont recalculées une fois (flux relus dans Santé) pour porter la température.
 - **À valider sur données réelles** : le seuil de 25 °C ; la dispersion des footings à ±20 % ; la présence de `HKWeatherTemperature` sur les séances d'autres apps que Exercice.
+- **Maquette** : [seance-historique.html](maquette/seance-historique.html).
+
+## D-040 · FC de l'historique des répétitions : moyenne des FC de fin
+
+- **Date** : 2026-12-10
+- **Question** : Dans l'historique d'un exercice à répétitions (D-039), quelle FC placer en ordonnée ?
+- **Constat** : l'historique prenait la FC de fin de la dernière répétition, alors que la jauge « FC de fin de répétition » de l'écran Séance, juste au-dessus, est la moyenne des FC de fin des répétitions (lissées sur 30 s, D-036). Les deux chiffres d'une même séance différaient, et la dernière répétition porte la dérive cardiaque, pas le niveau de la séance.
+- **Décision** : l'ordonnée est la moyenne des FC de fin de toutes les répétitions (`moyenneDesFinies`, la fonction de la jauge). Le détail sous le graphe garde la FC de fin de chaque répétition. Les autres familles ne changent pas.
+- **Options écartées** : changer la jauge pour la dernière répétition (perd la comparaison à la bande de sous-seuil sur toute la séance).
+- **Raison** : une même séance affiche une seule FC de fin, et le point du nuage se lit face à la jauge.
+- **Impacts** : `point` de `seance-historique.swift`, libellé « allure × FC de fin de répétition » de l'historique.
 - **Maquette** : [seance-historique.html](maquette/seance-historique.html).

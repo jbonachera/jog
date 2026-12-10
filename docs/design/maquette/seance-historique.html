@@ -188,7 +188,7 @@ const H = [
   { d: '1 déc.',   pace: [268, 267, 266], hr: [155, 157, 159], t: 6 },
 ];
 const avg = a => a.reduce((s, x) => s + x, 0) / a.length;
-H.forEach(h => { h.p = avg(h.pace); h.h = avg(h.hr); h.end = h.hr[2]; h.drift = h.hr[2] - h.hr[0]; });
+H.forEach(h => { h.p = avg(h.pace); h.h = avg(h.hr); h.end = Math.round(avg(h.hr)); h.drift = h.hr[2] - h.hr[0]; });
 const cur = H[H.length - 1], prev = H[H.length - 2], first = H[0];
 
 // ——— petits graphes SVG ———
@@ -209,7 +209,7 @@ function lines({ series, h = 120, yMin, yMax, inv = false, fmt = v => v, xl, ban
   return s + '</svg>';
 }
 // ——— données par type ———
-// p = allure s/km, hr = FC de référence (3×10′ : FC de fin de la 3ᵉ rép. ; footing / course : FC moyenne)
+// p = allure s/km, hr = FC de référence (3×10′ : FC de fin moyenne des répétitions ; footing / course : FC moyenne)
 const SETS = {
   seuil: { title: 'Historique des 3×10′', hrLbl: 'FC de fin', band: [155, 163],
     S: H.map(e => ({ d: e.d, p: e.p, hr: e.end, note: e.note, t: e.t, det: e.pace.map((p, k) => `${pace(p)}·${e.hr[k]}`).join('  ') })) },
@@ -286,7 +286,7 @@ const head = (kick, mega, u, sub) => `
   <div class="block" style="color:var(--ink-3);font-size:12.5px;margin-top:20px">(tracé, jauges et graphes existants)</div>`;
 
 const T = [
-{ id: 'seuil', h: 'Sous-seuil · 3×10′', pitch: '<b>Même structure exacte.</b> Allure moyenne des répétitions × FC de fin de la 3ᵉ. Le panneau donne les 3 répétitions.',
+{ id: 'seuil', h: 'Sous-seuil · 3×10′', pitch: '<b>Même structure exacte.</b> Allure moyenne des répétitions × FC de fin moyenne des répétitions. Le panneau donne les 3 répétitions.',
   html: head('Sous-seuil · 1 déc.', '3×10', '′', `Répétitions à <b>${pace(cur.p)}/km</b>, FC de fin <b>${cur.end}</b>.`) + sect('seuil') },
 { id: 'footing', h: 'Footing', pitch: '<b>Même type, distance voisine (±20 %).</b> Allure ajustée à la pente (GAP) × FC moyenne : le terrain est neutralisé, pas besoin de filtrer plat / vallonné. Hors échauffement et retour au calme (D-038). Plus de points, plus de bruit : les tendances se lisent sur plusieurs semaines.',
   html: head('Footing · 28 nov.', '9,0', 'km', `GAP <b>5:41/km</b>, FC moyenne <b>131</b>.`) + sect('footing') },

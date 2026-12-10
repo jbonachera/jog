@@ -2,8 +2,8 @@
 // nuage allure × FC. Fonction pure sur la Vue : rien n'est mémorisé.
 //
 // Même exercice :
-//   - répétitions (sous-seuil, séance qualité) : même format (« 3×10′ ») ; allure moyenne des répétitions × FC de fin
-//     de la dernière répétition ;
+//   - répétitions (sous-seuil, séance qualité) : même format (« 3×10′ ») ; allure moyenne des répétitions × FC de fin de
+//     répétition moyenne (D-040, même valeur que la jauge de l'écran Séance) ;
 //   - footing : distance à ±20 % de la séance consultée ; allure ajustée à la pente (GAP, D-029) × FC moyenne ;
 //   - course et test : même distance de référence (D-038) ; allure de la portion × FC de la portion.
 // La sortie longue n'a pas d'historique. Moins de 3 séances : pas d'historique.
@@ -32,7 +32,7 @@ public struct PointHistorique: Sendable, Equatable {
     public var date: DateCivile
     /// Abscisse du nuage, en s/km : allure des répétitions, GAP du footing, allure de course.
     public var allure_skm: Double
-    /// Ordonnée du nuage, en bpm : FC de fin de la dernière répétition, FC moyenne du footing ou de la course.
+    /// Ordonnée du nuage, en bpm : FC de fin de répétition moyenne (D-040), FC moyenne du footing ou de la course.
     public var fc: Double
     public var temperature_c: Double?
     /// Répétitions (allure, FC de fin), pour le détail.
@@ -122,10 +122,10 @@ private func point(_ s: SeanceVue, _ e: ExerciceHistorique) -> PointHistorique? 
     switch e {
     case .repetitions:
         let reps = s.repetitions.filter { $0.allure_skm.isFinite && $0.allure_skm > 0 && $0.fcFin.isFinite }
-        guard let derniere = reps.last else { return nil }
+        guard !reps.isEmpty, let fcFin = moyenneDesFinies(reps.map { $0.fcFin }) else { return nil }
         p.repetitions = reps.map { ($0.allure_skm, $0.fcFin) }
         p.allure_skm = reps.reduce(0.0) { $0 + $1.allure_skm } / Double(reps.count)
-        p.fc = derniere.fcFin
+        p.fc = fcFin
     case .footing:
         guard let allure = s.allureMoy_skm, let fc = s.fcMoy else { return nil }
         p.allure_skm = allure

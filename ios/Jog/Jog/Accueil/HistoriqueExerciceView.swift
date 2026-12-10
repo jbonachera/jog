@@ -39,7 +39,7 @@ struct HistoriqueExerciceView: View {
 
     private var contexte: String {
         switch historique.exercice {
-        case .repetitions: "allure × FC de fin"
+        case .repetitions: "allure × FC de fin de répétition"
         case .footing: "GAP × FC moyenne"
         case .course: "allure × FC moyenne"
         }
