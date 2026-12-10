@@ -20,6 +20,8 @@ enum ModeleJauges {
         let accessibilite: String
         /// Le lien « Saisons › » de la phrase (point de décision 11) : seule la ligne Année le porte.
         var lienSaisons = false
+        /// La zone habituelle écrite (« 170–176 »), au-dessus du trait sur l'écran Séance (maquette jauges-variantes, C).
+        var plage: String?
     }
 
     // MARK: - Lignes
@@ -154,7 +156,8 @@ enum ModeleJauges {
             horsBande: jauge.horsBande, echelle: echelle, point: jauge.valeurAffichee,
             trait: jauge.trait, bande: jauge.bande, phrase: phrase,
             accessibilite: accessibilite(libelle: libelle, valeurLue: valeurLue, jauge: jauge, gabarit: gabarit),
-            lienSaisons: lienSaisons
+            lienSaisons: lienSaisons,
+            plage: jauge.bande.map { "\(gabarit.borne($0.lowerBound))–\(gabarit.borne($0.upperBound))" }
         )
     }
 

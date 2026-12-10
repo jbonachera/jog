@@ -9,6 +9,8 @@ struct LigneJaugeView: View {
     var depliable = false
     /// Lien de la phrase dépliée (A2 · Année : « Saisons › »). Il porte aussi une action VoiceOver de même nom.
     var lien: Lien?
+    /// Écran Séance : la zone habituelle est écrite au-dessus du trait (maquette jauges-variantes, C).
+    var afficherPlage = false
     @State private var phraseOuverte = false
 
     /// Un lien à la fin de la phrase : son titre et l'action qu'il déclenche.
@@ -107,6 +109,14 @@ struct LigneJaugeView: View {
                         .fill(.encre2)
                         .frame(width: 1.6, height: 12)
                         .offset(x: position(trait, largeur) - 0.8)
+                }
+                if afficherPlage, let plage = ligne.plage, let trait = ligne.trait {
+                    Text(plage)
+                        .font(.caption2)
+                        .monospacedDigit()
+                        .foregroundStyle(.encre3)
+                        .fixedSize()
+                        .position(x: min(max(position(trait, largeur), 18), largeur - 18), y: -5)
                 }
                 if let point = ligne.point {
                     Circle()

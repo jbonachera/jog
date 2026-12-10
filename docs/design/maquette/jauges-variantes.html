@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jog · Jauges : trait, bande et explication</title>
+<link rel="stylesheet" href="maquette.css">
+<style>
+/* Quatre variantes de la ligne de jauge (03, « Ligne de jauge ») qui montrent les valeurs du trait et de la bande et
+   expliquent le calcul, sans perdre la concision de la ligne actuelle. Données : sous-seuil 6×6′ du 3 déc. 2026. */
+:root {
+  --bg: #f4f7f9; --surface: #fff; --ink: #0f1e2b; --ink-2: #4b5d6c; --ink-3: #7c8b97;
+  --line: #dde5eb; --grid: #e9eef2; --accent: #2a6390; --band: rgba(42,99,144,.14); --warn: #a66a00;
+  --f: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  --fm: ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #0b141c; --surface: #0f1a24; --ink: #e6eef4; --ink-2: #a4b4c1; --ink-3: #6f8293;
+  --line: #1f2f3d; --grid: #172532; --accent: #8bb8d9; --band: rgba(139,184,217,.16); --warn: #e0a440; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.45 var(--f); -webkit-font-smoothing: antialiased; }
+.num { font-family: var(--fm); font-variant-numeric: tabular-nums; }
+.page { max-width: 1700px; margin: 0 auto; padding: 32px clamp(16px,4vw,48px) 64px; display: grid; gap: 28px; }
+h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
+header p { color: var(--ink-2); max-width: 80ch; margin-top: 6px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 32px; }
+.col { display: grid; gap: 10px; align-content: start; }
+.col h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-2); font-weight: 600; }
+.col .pitch { font-size: 13.5px; color: var(--ink-2); min-height: 4.5em; }
+.col .pitch b { color: var(--ink); }
+.screen { background: var(--bg); border: 1px solid var(--line); border-radius: 28px; padding: 18px 22px 22px; max-width: 390px; width: 100%; }
+.rule { border-top: 1px solid var(--ink); padding-top: 10px; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.rule b { font-size: 15px; } .lbl { font-size: 12px; color: var(--ink-2); text-align: right; }
+
+/* Ligne actuelle : libellé 78 px · barre · valeur · écart */
+.row { display: grid; grid-template-columns: 78px 1fr auto 40px; align-items: center; gap: 8px; padding: 12px 0; font-size: 13.5px; }
+.row .l { font-size: 13px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .v { text-align: right; font-weight: 600; } .row .d { text-align: right; font-size: 12px; color: var(--ink-3); }
+.row .d.warn { color: var(--warn); font-weight: 600; }
+.bar { position: relative; height: 14px; }
+.bar::before { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 2px; border-radius: 1px; background: var(--grid); }
+.bar i { position: absolute; top: 2px; height: 10px; border-radius: 2px; background: var(--band); }
+.bar b { position: absolute; top: 1px; width: 1.6px; height: 12px; background: var(--ink-2); }
+.bar em { position: absolute; top: 3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--accent); }
+.bar em.out { background: var(--warn); }
+.cap { font: 10px var(--fm); color: var(--ink-3); position: absolute; white-space: nowrap; }
+
+/* A · chiffres sous la barre */
+.barA { height: 26px; } .barA .cap { top: 15px; translate: -50% 0; }
+.barA .cap.t { color: var(--ink-2); font-weight: 600; }
+
+/* B · référence en colonne */
+.rowB { grid-template-columns: 78px 1fr auto; }
+.rowB .ref { text-align: right; line-height: 1.15; }
+.rowB .ref small { display: block; font: 11px var(--fm); color: var(--ink-3); }
+
+/* D · ligne dépliée */
+.open { padding: 4px 0 14px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.strip { position: relative; height: 34px; margin: 0 4px; }
+.strip::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; height: 2px; background: var(--grid); }
+.strip i { position: absolute; top: 8px; height: 14px; border-radius: 3px; background: var(--band); }
+.strip b { position: absolute; top: 6px; width: 1.6px; height: 18px; background: var(--ink-2); }
+.strip s { position: absolute; top: 11px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; border: 1.5px solid var(--ink-3); background: var(--bg); text-decoration: none; }
+.strip em { position: absolute; top: 10px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
+.strip .cap { top: 24px; translate: -50% 0; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 12.5px; }
+.facts dt { color: var(--ink-3); } .facts dd { color: var(--ink); }
+
+.expl { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; }
+.expl b { color: var(--ink); font-weight: 600; }
+.foot { margin-top: 12px; font-size: 12px; color: var(--ink-2); line-height: 1.45; display: grid; gap: 6px; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11.5px; color: var(--ink-2); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.k-band { width: 14px; height: 9px; border-radius: 2px; background: var(--band); }
+.k-trait { width: 1.6px; height: 12px; background: var(--ink-2); }
+.k-pt { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.k-s { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--ink-3); }
+.info { width: 16px; height: 16px; border-radius: 50%; border: 1px solid var(--ink-3); color: var(--ink-3); font: 600 10px/14px var(--f); text-align: center; display: inline-block; }
+.notes { font-size: 13px; color: var(--ink-2); max-width: 90ch; display: grid; gap: 6px; }
+.notes b { color: var(--ink); }
+</style>
+</head>
+<body>
+<a class="maquette-nav" href="index.html">← Maquettes</a>
+<div class="page">
+<header>
+  <h1>Jauges : trait, bande et explication</h1>
+  <p>Séance sous-seuil 6×6′ du 3 déc. 2026, avec l'échantillon et la bande minimale de ±3 bpm (D-044) : 5 séances de 6′ des 56 derniers jours. Quatre façons d'afficher la valeur du trait et de la bande et d'expliquer le calcul, au plus près de la ligne actuelle (libellé · barre · valeur · écart).</p>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="notes">
+  <p><b>Ce que dit l'explication, dans toutes les variantes :</b> la valeur est la moyenne des FC de fin de répétition (FC lissée sur les 30 dernières secondes de chaque répétition) ; on la compare aux séances de même durée de répétition des 56 derniers jours (6 au plus, 4 au moins) ; le trait est leur moyenne ; la bande est la moyenne ± 0,95 écart-type, au moins ±3 bpm ; seule une sortie par le haut est signalée.</p>
+  <p><b>Ce qui ne change pas :</b> une ligne par jauge, la même barre, la même couleur d'attention hors bande, VoiceOver lit la phrase.</p>
+</div>
+</div>
+
+<script>
+// Données : valeur, trait, bande, échelle, échantillon (valeurs des séances), unité et écart affichés.
+const J = [
+  { l: 'FC fin', v: 176, t: 173, b: [170, 176], s: [174.0, 173.2, 174.4, 172.9, 172.2], e: [166, 182], u: 'bpm', d: '+3',
+    quoi: 'moyenne des FC de fin de répétition (lissées sur 30 s)' },
+  { l: 'Allure', v: 276, t: 280, b: [278, 283], s: [278.6, 284.5, 279.8, 281.7, 277.2], e: [268, 292], u: '/km', d: '−4 s', pace: true,
+    quoi: 'allure moyenne des répétitions, ajustée à la pente' },
+  { l: 'FC récup.', v: 137, t: 146, b: [140, 152], s: [151, 149, 140, 147, 144], e: [130, 160], u: 'bpm', d: '−9',
+    quoi: 'FC à la fin de chaque récupération, moyennée' },
+];
+const mmss = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+const fmt = (j, x) => j.pace ? mmss(x) : Math.round(x);
+const pc = (j, x) => (100 * (x - j.e[0]) / (j.e[1] - j.e[0])).toFixed(1) + '%';
+const out = j => j.pace ? false : j.v > j.b[1] + 0; // hors bande par le haut seulement ; la FC fin est au bord (176 = haut)
+const bar = (j, cls = '', caps = '') => `<div class="bar ${cls}">
+  <i style="left:${pc(j, j.b[0])};width:calc(${pc(j, j.b[1])} - ${pc(j, j.b[0])})"></i>
+  <b style="left:${pc(j, j.t)}"></b><em class="${out(j) ? 'out' : ''}" style="left:${pc(j, j.v)}"></em>${caps}</div>`;
+const val = j => `<span class="v num">${fmt(j, j.v)}</span>`;
+const rule = (ctx) => `<div class="rule"><b>Jauges</b><span class="lbl">${ctx}</span></div>`;
+
+// A · Chiffres sous la barre : bornes de la bande aux bords, trait au milieu. Explication sous le filet, une phrase.
+const A = `${rule('face à tes répétitions de 6′')}
+  ${J.map(j => `<div class="row"><span class="l">${j.l}</span>
+    ${bar(j, 'barA', `<span class="cap" style="left:${pc(j, j.b[0])}">${fmt(j, j.b[0])}</span><span class="cap t" style="left:${pc(j, j.t)}">${fmt(j, j.t)}</span><span class="cap" style="left:${pc(j, j.b[1])}">${fmt(j, j.b[1])}</span>`)}
+    ${val(j)}<span class="d num">${j.d}</span></div>`).join('')}
+  <p class="foot">Trait : moyenne de tes 5 séances de 6′ des 56 derniers jours. Bande : ± un écart-type, au moins ±3 bpm.</p>`;
+
+// B · Référence en colonne : l'écart devient « hab. 173 · 170–176 ». Explication repliée derrière (i) dans le filet.
+const B = `<div class="rule"><b>Jauges</b><span class="lbl">face à tes répétitions de 6′ <span class="info">i</span></span></div>
+  ${J.map(j => `<div class="row rowB"><span class="l">${j.l}</span>${bar(j)}
+    <span class="ref num"><span class="v">${fmt(j, j.v)}</span> <span class="d ${out(j) ? 'warn' : ''}">${j.d}</span>
+    <small>hab. ${fmt(j, j.t)} · ${fmt(j, j.b[0])}–${fmt(j, j.b[1])}</small></span></div>`).join('')}
+  <p class="foot expl">Touché, le <span class="info">i</span> ouvre : <b>hab.</b> = moyenne de tes séances de même durée de répétition des 56 derniers jours (5 ici) ; la plage est ta zone habituelle, ± un écart-type et au moins ±3 bpm. Seul un dépassement par le haut est signalé.</p>`;
+
+// C · Légende commune : la ligne ne change pas, sauf le trait chiffré au-dessus ; une légende unique sous les jauges.
+const C = `${rule('face à tes répétitions de 6′')}
+  ${J.map(j => `<div class="row"><span class="l">${j.l}</span>
+    ${bar(j, 'barA', `<span class="cap t" style="left:${pc(j, j.t)}">${fmt(j, j.b[0])}–${fmt(j, j.b[1])}</span>`)}
+    ${val(j)}<span class="d num">${j.d}</span></div>`).join('')}
+  <div class="foot"><div class="legend"><span><i class="k-pt"></i>Cette séance</span><span><i class="k-trait"></i>Moyenne</span><span><i class="k-band"></i>Zone habituelle</span></div>
+  <span>Comparée à tes 5 séances de répétitions de 6′ des 56 derniers jours. Zone : moyenne ± un écart-type, au moins ±3 bpm.</span></div>`;
+
+// D · Dépliable : la ligne reste identique ; un toucher montre chaque séance de l'échantillon sur la barre et 3 faits.
+const D = `${rule('face à tes répétitions de 6′')}
+  ${J.map((j, k) => `<div class="row"><span class="l">${j.l}</span>${bar(j)}${val(j)}<span class="d num">${j.d}</span></div>
+  ${k === 0 ? `<div class="open">
+    <div class="strip"><i style="left:${pc(j, j.b[0])};width:calc(${pc(j, j.b[1])} - ${pc(j, j.b[0])})"></i><b style="left:${pc(j, j.t)}"></b>
+      ${j.s.map(x => `<s style="left:${pc(j, x)}"></s>`).join('')}<em style="left:${pc(j, j.v)}"></em>
+      <span class="cap" style="left:${pc(j, j.b[0])}">${j.b[0]}</span><span class="cap" style="left:${pc(j, j.t)};color:var(--ink-2)">${j.t}</span><span class="cap" style="left:${pc(j, j.b[1])}">${j.b[1]}</span></div>
+    <dl class="facts"><dt>Valeur</dt><dd>${j.quoi}</dd><dt>Face à</dt><dd>5 séances de 6′ depuis le 28 oct. (cercles)</dd><dt>Zone</dt><dd>moyenne 173 ± un écart-type, au moins ±3 bpm</dd></dl>
+  </div>` : ''}`).join('')}`;
+
+const V = [
+  ['A · Chiffres sous la barre', '<b>Les nombres là où sont les repères.</b> Bornes de la bande et trait écrits sous la barre ; une phrase d\'explication sous les jauges. Ligne un peu plus haute (+12 px).', A],
+  ['B · Référence à droite', '<b>La barre ne change pas ; la colonne de droite dit « habituel ».</b> Sous la valeur : « hab. 173 · 170–176 ». L\'explication se replie derrière le (i) du filet.', B],
+  ['C · Plage seule + légende', '<b>Le moins de chiffres.</b> Seule la plage habituelle est écrite au-dessus du trait ; une légende commune (point, trait, zone) et une phrase pour toutes les jauges.', C],
+  ['D · Dépliable avec l\'échantillon', '<b>La ligne actuelle, intacte.</b> Un toucher la déplie : chaque séance comparée devient un cercle, avec trait et bornes chiffrés, et trois faits : valeur, face à quoi, zone.', D],
+];
+document.getElementById('grid').innerHTML = V.map(([h, p, html]) =>
+  `<section class="col"><h2>${h}</h2><p class="pitch">${p}</p><div class="screen">${html}</div></section>`).join('');
+</script>
+</body>
+</html>

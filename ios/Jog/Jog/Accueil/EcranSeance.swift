@@ -110,9 +110,9 @@ struct EcranSeance: View {
         Group {
             Filet(titre: "Jauges", contexte: contexte)
             ForEach(c.ecran.carte.jauges) { ligne in
-                LigneJaugeView(ligne: ligne).padding(.vertical, 12)
-                    .overlay(alignment: .bottom) { Rectangle().fill(.ligne).frame(height: 1) }
+                LigneJaugeView(ligne: ligne, afficherPlage: true).padding(.top, 16).padding(.bottom, 4)
             }
+            LegendeJauges().padding(.top, 10)
         }
     }
 
@@ -469,4 +469,27 @@ struct EcranSeance: View {
         )
     }
     .environment(ModeleApp.apercu(.chargement))
+}
+
+/// Légende commune des jauges de l'écran Séance (maquette jauges-variantes, C) : le point, le trait, la zone, puis comment
+/// la zone se calcule.
+private struct LegendeJauges: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 14) {
+                element("Cette séance") { Circle().fill(Color.accentFjord).frame(width: 8, height: 8) }
+                element("Moyenne") { Rectangle().fill(.encre2).frame(width: 1.6, height: 12) }
+                element("Zone habituelle") { RoundedRectangle(cornerRadius: 2).fill(.bande).frame(width: 14, height: 9) }
+            }
+            Text("Moyenne des séances comparées ; zone : moyenne ± un écart-type, au moins ±3 bpm pour la FC.")
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(.caption)
+        .foregroundStyle(.encre2)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func element(_ titre: String, @ViewBuilder _ marque: () -> some View) -> some View {
+        HStack(spacing: 5) { marque(); Text(titre) }
+    }
 }
