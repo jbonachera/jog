@@ -87,22 +87,69 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     #expect(fc.enCours == nil)
 }
 
-@Test func unSousSeuilSeCompareAuxSixPrecedentsDeMemeFormatQuelQuSoitLAnciennete() throws {
-    // 04, « Carte de séance » et D-041 : séance à répétitions, les 6 séances précédentes de même format, quelle que soit
-    // leur ancienneté. Les six plus récentes (de s − 10 à s − 60, FC de fin 150) entrent, la septième (s − 70, FC de fin
-    // 200) n'entre pas.
+@Test func unSousSeuilSeCompareAuxSixPlusRecentsDeMemeDureeDesCinquanteSixJours() throws {
+    // 04, « Carte de séance » et D-044 : séance à répétitions, parmi les séances de même durée de répétition datées de
+    // s − 56 à s − 1, les 6 plus récentes. Sept séances à s − 7 k (k = 1 à 7) : la septième (s − 49, FC de fin 200)
+    // dépasse les 6 et n'entre pas.
     var seances: [SeanceVue] = []
     for k in 1...7 {
         let fcFin = k == 7 ? 200.0 : 150.0
         seances.append(seance(
-            "ss-\(k)", try jour(-10 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: fcFin)], format: "3×10′"
+            "ss-\(k)", try jour(-7 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: fcFin)], format: "3×10′"
         ))
     }
     seances.append(seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"))
     let fcFin = try jauge(try carte(seances, "cible"), .fcFinRepetitions)
 
     #expect(fcFin.trait == 150)
-    #expect(fcFin.bande == 150...150)
+    #expect(fcFin.n == 6)
+}
+
+@Test func uneSeanceDeRepetitionsPlusAncienneQueCinquanteSixJoursNEntrePasDansLEchantillon() throws {
+    // D-044 : s − 56 entre (FC de fin 152), s − 57 n'entre pas (FC de fin 200), même durée de répétition.
+    let seances = [
+        seance("a", try jour(-57), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 200)], format: "3×10′"),
+        seance("b", try jour(-56), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
+        seance("c", try jour(-30), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 152)], format: "4×10′"),
+        seance("d", try jour(-20), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
+        seance("e", try jour(-1), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
+        seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"),
+    ]
+    let fcFin = try jauge(try carte(seances, "cible"), .fcFinRepetitions)
+    #expect(fcFin.n == 4)
+    #expect(fcFin.trait == 152)
+
+    // Sans s − 56, il ne reste que 3 séances : norme en cours.
+    let court = try jauge(try carte(Array(seances.dropFirst(2)), "cible"), .fcFinRepetitions)
+    #expect(court.enCours == MentionEnCours(n: 3, sur: 4))
+}
+
+@Test func laBandeDesJaugesEnBpmAuneDemiLargeurMinimaleDeTroisBpm() throws {
+    // D-044 : échantillon régulier (σ = 0) : bande = trait ± 3 au lieu de 150–150. 153 est dans la bande, 154 est hors bande.
+    func seances(_ fcFin: Double) throws -> [SeanceVue] {
+        var s = (1...4).map { k in
+            seance("ss-\(k)", try! jour(-10 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′")
+        }
+        s.append(seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: fcFin)], format: "3×10′"))
+        return s
+    }
+    let dedans = try jauge(try carte(try seances(153), "cible"), .fcFinRepetitions)
+    #expect(dedans.bande == 147...153)
+    #expect(dedans.horsBande == false)
+    let dehors = try jauge(try carte(try seances(154), "cible"), .fcFinRepetitions)
+    #expect(dehors.horsBande == true)
+}
+
+@Test func laBandeLargeDUnEchantillonDispersePrimeSurLeMinimum() throws {
+    // D-044 : le minimum n'est qu'un plancher. FC 130, 132, 134, 136 : σ 2,24, k σ = 2,1 < 3 → ± 3 ; FC 120, 130, 140, 150 :
+    // σ 11,2, k σ = 10,6 → bande de 10,6.
+    var seances = [120.0, 130, 140, 150].enumerated().map { (i, fc) in
+        seance("f-\(i)", try! jour(-10 * (i + 1)), .footing, fcMoy: fc)
+    }
+    seances.append(seance("cible", try jour(0), .footing, fcMoy: 135))
+    let fc = try jauge(try carte(seances, "cible"), .fcMoy)
+    #expect(fc.trait == 135)
+    #expect(fc.bande == 124...146)
 }
 
 @Test func leFormatSepareLesEchantillonsEtMelangeSousSeuilEtQualite() throws {
@@ -162,7 +209,7 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
 
 @Test func quatreSeancesDeLEchantillonDonnentLaNorme() throws {
     // Borne D-025 : un échantillon de 4 séances donne une norme. FC 130, 132, 134, 136 : moyenne 133, écart-type 2,24,
-    // bande 130,9–135,1 (arrondie à l'unité de bpm : 131–135).
+    // k σ = 2,1 bpm, sous la demi-largeur minimale de 3 bpm (D-044) : bande 130–136.
     let seances = [
         seance("f-10", try jour(-10), .footing, fcMoy: 130),
         seance("f-20", try jour(-20), .footing, fcMoy: 132),
@@ -174,7 +221,7 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
 
     #expect(fc.enCours == nil)
     #expect(fc.trait == 133)
-    #expect(fc.bande == 131...135)
+    #expect(fc.bande == 130...136)
 }
 
 @Test func lesLignesDroitesSeComparentAuxFootings() throws {

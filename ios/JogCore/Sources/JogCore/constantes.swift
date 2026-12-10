@@ -223,6 +223,8 @@ public enum ACCUEIL {
     // D-025 · carte de séance
     public static let joursEchantillonSeance = 56, seancesEchantillonSousSeuil = 6, minEchantillonSeance = 4
     public static let margeFootingUnPeuRapide_bpm = 5.0
+    /// Demi-largeur minimale de la bande des jauges en bpm de la carte de séance (D-044) : bande = moyenne ± max(k·σ, 3).
+    public static let demiBandeMinFc_bpm = 3.0
     public static let horsSousSeuilUnPeuHautMax = 2   // 1 ou 2 : « Un peu haut » ; 3 ou plus : « Au-dessus du seuil »
     public static let decouplageTenu_pct = 5.0, decouplageDerive_pct = 8.0
     public static let bandeVdotCourse = 0.5, minCoursesMemeDistance = 2

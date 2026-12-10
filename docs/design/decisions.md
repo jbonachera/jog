@@ -628,3 +628,14 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Décision** : la moyenne des allures des répétitions (`Repetition.allure_skm`) : temps ÷ distance de la grille (GPS lissé), ajustée à la pente (GAP, D-029). Clé `allureRepetitions` (ex-`allureNorm`). La FC reste lue par les jauges de FC de fin.
 - **Raison** : l'athlète compare le chiffre à ce qu'il a couru ; la normalisation mélangeait allure et FC dans une même jauge.
 - **Impacts** : `accueil-seance.swift`, libellé de l'app inchangé (« Allure »). L'allure normalisée reste dans Progression.
+
+## D-044 · Échantillon des répétitions sur 56 jours et bande minimale en bpm
+
+- **Date** : 2026-12-10
+- **Question** : D-041 et D-042 comparent une séance à répétitions aux 6 précédentes de même durée de répétition, quelle que soit leur ancienneté. Le 2026-12-03, un 6×6′ sous-seuil avait dans son échantillon une séance du 2024-12-16 et une bande de 173–174 bpm (σ < 1) : trop ancien, trop étroit.
+- **Décision** :
+  - l'échantillon est formé des séances de même durée de répétition (sous-seuil et qualité) datées de `s − 56` à `s − 1`, comme les autres familles (D-025) ; on en garde au plus les 6 plus récentes. Minimum inchangé (4) : en dessous, « Norme en cours » ;
+  - les jauges en bpm de la carte de séance (FC moyenne du footing, de la course ; FC de fin de répétition ; FC de fin de récupération) ont une demi-largeur de bande minimale de 3 bpm autour du trait : bande = moyenne ± max(k·σ, 3). Le hors-bande se juge sur la bande élargie. Les autres jauges (allure, EF, découplage, D+, charge, VDOT) sont inchangées.
+- **Options écartées** : limiter la demi-largeur par un pourcentage de la FC : 3 bpm correspond à la précision d'une FC lissée sur 30 s.
+- **Raison** : une séance d'il y a deux ans ne dit rien de la forme actuelle ; et sur un échantillon très régulier, un écart d'un bpm ou deux n'est pas un signal.
+- **Impacts** : `echantillon(de:)` et `jaugeSeance` de `accueil-seance.swift` ; `ACCUEIL.demiBandeMinFc_bpm` ; phrase d'échantillon de l'app : « séances de même durée de répétition des 8 dernières semaines ». [04](04-metriques.md), « Carte de séance ».

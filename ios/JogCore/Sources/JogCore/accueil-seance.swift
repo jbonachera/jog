@@ -160,13 +160,13 @@ private struct IndexCartes {
     }
 
     /// Indices des séances de l'échantillon de la séance `i` (D-025) : même famille, datées de s − 56 à s − 1. Séances à
-    /// répétitions (sous-seuil et qualité, D-041) : les 6 précédentes de même durée de répétition (`dureeDesRepetitions`), des deux types, quelle que soit leur
-    /// ancienneté ; sans format, aucune. Le jour de s n'entre jamais.
+    /// répétitions (sous-seuil et qualité, D-041, D-044) : parmi celles-ci, les 6 plus récentes de même durée de répétition
+    /// (`dureeDesRepetitions`), des deux types ; sans format, aucune. Le jour de s n'entre jamais.
     func echantillon(de i: Int) -> ArraySlice<Int> {
         if seances[i].type == .sousSeuil || seances[i].type == .seanceQualite {
             guard let format = seances[i].format.map(dureeDesRepetitions), let serie = parFormat[format] else { return [] }
-            let fin = premierIndice(serie.jours, atteignant: jours[i])
-            return serie.indices[max(0, fin - ACCUEIL.seancesEchantillonSousSeuil)..<fin]
+            let fenetre = fenetre56(serie, jours[i])
+            return fenetre.suffix(ACCUEIL.seancesEchantillonSousSeuil)
         }
         guard let f = famille(seances[i].type), let serie = series[f] else { return [] }
         return fenetre56(serie, jours[i])
@@ -181,7 +181,7 @@ private struct IndexCartes {
         switch f {
         case .footing:
             let p = paramsAuJour(s.date)
-            let fc = jaugeSeance(.fcMoy, fcMoy[i], fcMoy, ech, precision: PRECISION.bpm, sens: .hautSeulement)
+            let fc = jaugeSeance(.fcMoy, fcMoy[i], fcMoy, ech, precision: PRECISION.bpm, sens: .hautSeulement, demiBandeMin: ACCUEIL.demiBandeMinFc_bpm)
             let ef = jaugeSeance(.ef, self.ef[i], self.ef, ech, precision: PRECISION.ef, sens: .basSeulement)
             return CarteSeance(
                 cleSource: s.cleSource, type: s.type, verdict: verdictFooting(fc.ligne, p), jauges: [fc, ef]
@@ -218,9 +218,9 @@ private struct IndexCartes {
     private func jaugesRepetitions(de i: Int) -> [JaugeSeance] {
         let ech = echantillon(de: i)
         return [
-            jaugeSeance(.fcFinRepetitions, fcFin[i], fcFin, ech, precision: PRECISION.bpm, sens: .hautSeulement),
+            jaugeSeance(.fcFinRepetitions, fcFin[i], fcFin, ech, precision: PRECISION.bpm, sens: .hautSeulement, demiBandeMin: ACCUEIL.demiBandeMinFc_bpm),
             jaugeSeance(.allureRepetitions, allureRepetitions[i], allureRepetitions, ech, precision: PRECISION.allureSkm, sens: .hautSeulement),
-            jaugeSeance(.fcFinRecuperation, fcFinRecup[i], fcFinRecup, ech, precision: PRECISION.bpm, sens: .hautSeulement),
+            jaugeSeance(.fcFinRecuperation, fcFinRecup[i], fcFinRecup, ech, precision: PRECISION.bpm, sens: .hautSeulement, demiBandeMin: ACCUEIL.demiBandeMinFc_bpm),
         ]
     }
 
@@ -347,10 +347,16 @@ private func finie(_ x: Double?) -> Double? {
 /// `indices` les positions de l'échantillon dans cette colonne.
 private func jaugeSeance(
     _ cle: CleJauge, _ valeur: Double?, _ tableau: [Double?], _ indices: ArraySlice<Int>, precision: Double,
-    sens: SensHorsBande, minimum: Int = ACCUEIL.minEchantillonSeance
+    sens: SensHorsBande, minimum: Int = ACCUEIL.minEchantillonSeance, demiBandeMin: Double = 0
 ) -> JaugeSeance {
     let valeurs = indices.compactMap { finie(tableau[$0]) }
-    let resultat = norme(valeurs, minimum: minimum)
+    var resultat = norme(valeurs, minimum: minimum)
+    // Demi-largeur minimale (D-044) : un échantillon très régulier ne resserre pas la bande sous ± `demiBandeMin`.
+    if case var .norme(n) = resultat, demiBandeMin > 0 {
+        n.bas = min(n.bas, n.moyenne - demiBandeMin)
+        n.haut = max(n.haut, n.moyenne + demiBandeMin)
+        resultat = .norme(n)
+    }
     var trait: Double?
     if case let .norme(n) = resultat { trait = n.moyenne }
     let ligne = ligneDeNorme(

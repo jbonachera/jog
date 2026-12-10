@@ -338,7 +338,7 @@ Bande de norme par défaut : `moyenne ± 0,95 × écart-type de population` de l
 
 Règle de [D-025](decisions.md#d-025--carte-de-séance-par-type-et-normes-par-type).
 
-**Échantillon de référence** d'une séance `s` : les séances du même type datées de `s − 56` à `s − 1` (séances à répétitions, sous-seuil et qualité : les 6 séances précédentes de même format, [D-041](decisions.md#d-041--jauges-des-séances-à-répétitions)). Au moins 4 séances, sinon la jauge n'a ni trait ni bande et affiche « Norme en cours (n sur 4) ».
+**Échantillon de référence** d'une séance `s` : les séances du même type datées de `s − 56` à `s − 1` (séances à répétitions, sous-seuil et qualité : parmi les séances de même durée de répétition de ces 56 jours, les 6 plus récentes, [D-041](decisions.md#d-041--jauges-des-séances-à-répétitions), [D-042](decisions.md#d-042--échantillon-des-répétitions--même-durée-de-répétition), [D-044](decisions.md#d-044--échantillon-des-répétitions-sur-56-jours-et-bande-minimale-en-bpm)). Au moins 4 séances, sinon la jauge n'a ni trait ni bande et affiche « Norme en cours (n sur 4) ». **Bande minimale** (D-044) : les jauges en bpm (FC moyenne, FC de fin de répétition, FC de fin de récupération) ont pour bande `moyenne ± max(k·σ, 3 bpm)` ; le hors-bande se juge sur cette bande élargie.
 
 | Type | Jauges (trait = moyenne de l'échantillon, sauf mention) | Verdict : OK · À surveiller · Alerte |
 |---|---|---|
