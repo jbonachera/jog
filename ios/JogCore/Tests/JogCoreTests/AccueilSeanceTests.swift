@@ -107,7 +107,7 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
 
 @Test func leFormatSepareLesEchantillonsEtMelangeSousSeuilEtQualite() throws {
     // D-041 : une séance de 3×10′ ne se compare qu'aux séances 3×10′ : les 3×3′ (FC de fin 100) n'entrent pas. Un sous-seuil
-    // et une séance qualité de même format se mélangent. Une séance sans format (répétitions estimées) n'a pas d'échantillon.
+    // et une séance qualité de même format se mélangent. Une séance sans format n'a pas d'échantillon.
     var seances = [
         seance("a", try jour(-10), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"),
         seance("b", try jour(-20), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
@@ -127,6 +127,17 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     #expect(fcFin.trait == 153)
     #expect(sansFormat.trait == nil)
     #expect(sansFormat.enCours != nil)
+}
+
+@Test func unFormatEstimeEntreDansLEchantillonDuMemeFormat() throws {
+    // D-041 : une séance qualité à répétitions estimées porte un format approximatif et se compare aux séances de même format.
+    var seances = (1...4).map { k in
+        seance("p\(k)", try! jour(-10 * k), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 150)], format: "6×3′")
+    }
+    seances.append(seance("estimee", try jour(0), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 153)], format: "6×3′"))
+    let fcFin = try jauge(try carte(seances, "estimee"), .fcFinRepetitions)
+    #expect(fcFin.trait == 150)
+    #expect(fcFin.enCours == nil)
 }
 
 @Test func moinsDeQuatreSeancesDeLEchantillonDonnentUneNormeEnCours() throws {

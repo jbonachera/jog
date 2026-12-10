@@ -9,11 +9,11 @@ public let REGLES_VERSION = "1.1.0"
 
 // Formats des données mémorisées (ADR 0006, 0009).
 /// FORMAT_SEANCE : entrée `seance:*` de derive, et partie de sa clé (3 : répétitions estimées hors de la classification,
-/// D-021 ; 2 : fcPic, D-019 ; 4 : température, D-039 ; 5 : FC de fin de récupération, D-041).
-public let FORMAT_SEANCE = 5
+/// D-021 ; 2 : fcPic, D-019 ; 4 : température, D-039 ; 5 : FC de fin de récupération, D-041 ; 6 : format des répétitions estimées, D-041).
+public let FORMAT_SEANCE = 6
 /// VERSION_ESTIMATION : version du détecteur des répétitions estimées (D-021), dans la clé de mémorisation de ②a. À monter
 /// à chaque changement de son résultat.
-public let VERSION_ESTIMATION = 2  // 2 : les répétitions estimées classent les minutes (2026-10-28)
+public let VERSION_ESTIMATION = 3  // 2 : les répétitions estimées classent les minutes (2026-10-28) ; 3 : elles portent un format (D-041)
 /// FORMAT_VUE : `vue.formatVersion`, à monter à chaque changement de forme de la Vue.
 /// Historique : 7 : `recuperation.milieuxNormeVFC` (lot 9, Résilience) ; 6 : bloc `recuperation` (D-023) ; 5 : suggestion
 /// hrMax (D-019).

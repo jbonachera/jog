@@ -160,7 +160,7 @@ private struct IndexCartes {
 
     /// Indices des séances de l'échantillon de la séance `i` (D-025) : même famille, datées de s − 56 à s − 1. Séances à
     /// répétitions (sous-seuil et qualité, D-041) : les 6 précédentes de même format, des deux types, quelle que soit leur
-    /// ancienneté ; sans format (répétitions estimées), aucune. Le jour de s n'entre jamais.
+    /// ancienneté ; sans format, aucune. Le jour de s n'entre jamais.
     func echantillon(de i: Int) -> ArraySlice<Int> {
         if seances[i].type == .sousSeuil || seances[i].type == .seanceQualite {
             guard let format = seances[i].format, let serie = parFormat[format] else { return [] }

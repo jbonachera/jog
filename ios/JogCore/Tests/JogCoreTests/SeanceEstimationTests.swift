@@ -125,14 +125,22 @@ private func intervalleSecondes(_ g: GrilleSeance, _ plage: Plage) -> (debut: Do
     }
 }
 
+@Test func d041LeFormatEstimeSuitLaConventionDesRepetitionsDetectees() throws {
+    // D-041 : les répétitions estimées portent le format « n×d′ » (médiane arrondie à la minute) : une séance qualité
+    // estimée entre dans l'échantillon des jauges au même titre qu'une séance à répétitions détectées.
+    let seance = try calculerSeanceIntrinseque(pivotAutreApp(fractionne()), parametres)
+    #expect(seance.repetitionsEstimees == true)
+    #expect(seance.format == "\(seance.repetitions.count)×3′")
+}
+
 @Test func d021LeFractionneSurPlatPasseParLesTousLesCheminsDeLaSeance() throws {
-    // D-021 : la séance d'une autre app a six répétitions estimées, marquées comme telles, au format « non détaillé »
-    // (pas de « 6×3′ »), et classées séance qualité.
+    // D-021 : la séance d'une autre app a six répétitions estimées, marquées comme telles, avec un format approximatif
+    // (« 6×3′ », D-041), et classées séance qualité.
     let pivot = pivotAutreApp(fractionne())
     let seance = try calculerSeanceIntrinseque(pivot, parametres)
     #expect(seance.repetitionsEstimees == true)
     #expect(seance.repetitions.count == 6)
-    #expect(seance.format == nil)
+    #expect(seance.format == "6×3′")
     // Les bords viennent de la vitesse lissée sur 10 s : la récupération est à 10 s près de 120 s.
     #expect(abs((seance.recup_s ?? 0) - 120) <= 10, "récupération \(seance.recup_s ?? -1)")
     let classee = try classerSeances([seance])
@@ -427,7 +435,7 @@ private func intervalleSecondes(_ g: GrilleSeance, _ plage: Plage) -> (debut: Do
     #expect(vue.seances[0].type == .seanceQualite)
     #expect(vue.seances[0].repetitionsEstimees == true)
     #expect(vue.seances[0].repetitions.count == 6)
-    #expect(vue.seances[0].format == nil)
+    #expect(vue.seances[0].format == "6×3′")
     #expect(vue.seances[0].duree_min > 0)
     #expect(vue.seances[0].charge > 0)
 }

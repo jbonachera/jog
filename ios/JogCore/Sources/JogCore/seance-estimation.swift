@@ -170,14 +170,14 @@ private func estimerSurVitesse(_ g: GrilleSeance, _ r: ReglagesEstimation) -> [P
     return plages.count >= 2 ? plages : []
 }
 
-/// Répétitions estimées au format des répétitions détectées (D-021), ou nil si le détecteur n'en trouve pas deux. Pas de
-/// format (« 6×3′ ») : les durées sont approximatives. Les récupérations sont celles entre blocs voisins.
+/// Répétitions estimées au format des répétitions détectées (D-021), ou nil si le détecteur n'en trouve pas deux. Le
+/// format (« 6×3′ ») est celui des répétitions détectées, tiré du nombre de blocs et de leur durée médiane : approximatif,
+/// mais de même écriture, pour que les séances qualité se comparent entre elles (D-041). Les récupérations sont celles
+/// entre blocs voisins.
 func repetitionsParEstimation(_ g: GrilleSeance, _ p: ParamsDates) throws -> Repetitions? {
     let plages = estimerRepetitions(g, p)
     guard plages.count >= 2 else { return nil }
-    var reps = try mettreEnForme(g, [plages])
-    reps.format = nil
-    return reps
+    return try mettreEnForme(g, [plages])
 }
 
 /// Seuil propre à la séance : mi-chemin entre la FC de récupération (percentile bas) et le pic (percentile haut) de la

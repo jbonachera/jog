@@ -87,7 +87,7 @@ private func clesDansLaVue(_ moteur: Moteur) async throws -> [String] {
     #expect(pivotWod.appSource == workoutDoors)
     let seance = try calculerSeanceIntrinseque(pivotWod, parametresTest)
     #expect(seance.repetitionsEstimees == true)
-    #expect(seance.format == nil)
+    #expect(seance.format == "4×4′")
     #expect(seance.duree_min > 0)
     #expect(seance.km > 0)
 }

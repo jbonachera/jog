@@ -92,7 +92,7 @@ private func entrainementPersonnalise(
     let seance = try calculerSeanceIntrinseque(pivot, parametresHK)
     #expect(seance.repetitionsEstimees == true)
     #expect(seance.repetitions.count == 4)
-    #expect(seance.format == nil)
+    #expect(seance.format == "4×4′")
 }
 
 // MARK: - Pivot
