@@ -9,8 +9,8 @@ public let REGLES_VERSION = "1.1.0"
 
 // Formats des données mémorisées (ADR 0006, 0009).
 /// FORMAT_SEANCE : entrée `seance:*` de derive, et partie de sa clé (3 : répétitions estimées hors de la classification,
-/// D-021 ; 2 : fcPic, D-019 ; 4 : température, D-039).
-public let FORMAT_SEANCE = 4
+/// D-021 ; 2 : fcPic, D-019 ; 4 : température, D-039 ; 5 : FC de fin de récupération, D-041).
+public let FORMAT_SEANCE = 5
 /// VERSION_ESTIMATION : version du détecteur des répétitions estimées (D-021), dans la clé de mémorisation de ②a. À monter
 /// à chaque changement de son résultat.
 public let VERSION_ESTIMATION = 2  // 2 : les répétitions estimées classent les minutes (2026-10-28)
@@ -126,6 +126,8 @@ public let DEMI_FENETRE_VITESSE_S = 5.0
 public let DUREE_REPETITION_MIN_S = 120.0
 /// Récupération entre deux répétitions : 2 min au plus (07 règle 2).
 public let RECUPERATION_MAX_S = 120.0
+/// Récupération la plus courte dont on mesure la FC de fin (D-041) : la fenêtre de lissage de 30 s (D-036) y tient.
+public let DUREE_MIN_RECUPERATION_FC_S = 30.0
 /// Allure « rapide » : allure ≤ lt2Pace + 40 s/km (07 règle 2).
 public let MARGE_ALLURE_RAPIDE_S_KM = 40.0
 /// Trou non rapide de moins de 10 s, fusionné dans la plage rapide (07 règle 2).

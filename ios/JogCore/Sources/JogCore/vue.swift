@@ -594,6 +594,7 @@ private func arrondiSeanceVue(_ s: SeanceVue) -> SeanceVue {
     r.distanceRef_km = s.distanceRef_km.map(arrondiVue)
     r.temps_s = s.temps_s.map(arrondiVue)
     r.fcCourse_bpm = s.fcCourse_bpm.map(arrondiVue)
+    r.fcFinRecup_bpm = s.fcFinRecup_bpm.map(arrondiVue)
     return r
 }
 

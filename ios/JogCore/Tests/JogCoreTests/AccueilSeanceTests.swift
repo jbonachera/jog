@@ -24,15 +24,17 @@ private func jour(_ decalage: Int) throws -> DateCivile {
 /// Séance de la Vue, de type donné. Les champs non renseignés sont absents (nil ou NaN), comme pour une séance sans mesure.
 private func seance(
     _ cle: String, _ date: DateCivile, _ type: TypeSeance, fcMoy: Double? = nil, ef: Double? = nil, charge: Double = 0,
-    repetitions: [Repetition] = [], decouplage: Decouplage? = nil, dPlus: Double? = nil
+    repetitions: [Repetition] = [], decouplage: Decouplage? = nil, dPlus: Double? = nil, format: String? = nil,
+    fcFinRecup: Double? = nil
 ) -> SeanceVue {
     var intrinseque = SeanceIntrinseque(
         cleSource: cle, date: date, debutUtc: 1_000_000, nom: nil, marquage: .aucun, duree_min: 40, km: 8,
         fcMoy: fcMoy, allureMoy_skm: nil, minutes: Minutes(easy: 0, mp: 0, subt: 0, hard: 0), charge: charge, mp_min: 0,
-        segmentsMp: [], repetitions: repetitions, format: nil, recup_s: nil, ef: ef, fcPic: nil, decouplage: decouplage,
+        segmentsMp: [], repetitions: repetitions, format: format, recup_s: nil, ef: ef, fcPic: nil, decouplage: decouplage,
         lignesDroites: type == .footingLignesDroites, distanceRef_km: nil, temps_s: nil
     )
     intrinseque.dPlus_m = dPlus
+    intrinseque.fcFinRecup_bpm = fcFinRecup
     return SeanceVue(seance: Seance(intrinseque: intrinseque, type: type))
 }
 
@@ -85,19 +87,46 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     #expect(fc.enCours == nil)
 }
 
-@Test func unSousSeuilSeCompareAuxSixPrecedentsQuelQuSoitLAnciennete() throws {
-    // 04, « Carte de séance » : sous-seuil, les 6 séances sous-seuil précédentes, quelle que soit leur ancienneté. Les
-    // six plus récentes (de s − 10 à s − 60, FC de fin 150) entrent, la septième (s − 70, FC de fin 200) n'entre pas.
+@Test func unSousSeuilSeCompareAuxSixPrecedentsDeMemeFormatQuelQuSoitLAnciennete() throws {
+    // 04, « Carte de séance » et D-041 : séance à répétitions, les 6 séances précédentes de même format, quelle que soit
+    // leur ancienneté. Les six plus récentes (de s − 10 à s − 60, FC de fin 150) entrent, la septième (s − 70, FC de fin
+    // 200) n'entre pas.
     var seances: [SeanceVue] = []
     for k in 1...7 {
         let fcFin = k == 7 ? 200.0 : 150.0
-        seances.append(seance("ss-\(k)", try jour(-10 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: fcFin)]))
+        seances.append(seance(
+            "ss-\(k)", try jour(-10 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: fcFin)], format: "3×10′"
+        ))
     }
-    seances.append(seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)]))
+    seances.append(seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"))
     let fcFin = try jauge(try carte(seances, "cible"), .fcFinRepetitions)
 
     #expect(fcFin.trait == 150)
     #expect(fcFin.bande == 150...150)
+}
+
+@Test func leFormatSepareLesEchantillonsEtMelangeSousSeuilEtQualite() throws {
+    // D-041 : une séance de 3×10′ ne se compare qu'aux séances 3×10′ : les 3×3′ (FC de fin 100) n'entrent pas. Un sous-seuil
+    // et une séance qualité de même format se mélangent. Une séance sans format (répétitions estimées) n'a pas d'échantillon.
+    var seances = [
+        seance("a", try jour(-10), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 150)], format: "3×10′"),
+        seance("b", try jour(-20), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 152)], format: "3×10′"),
+        seance("c", try jour(-30), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 154)], format: "3×10′"),
+        seance("d", try jour(-40), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 156)], format: "3×10′"),
+    ]
+    for k in 1...5 {
+        seances.append(seance(
+            "autre-\(k)", try jour(-5 * k), .sousSeuil, repetitions: [repetition(allure: 300, fcFin: 100)], format: "3×3′"
+        ))
+    }
+    seances.append(seance("cible", try jour(0), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 153)], format: "3×10′"))
+    seances.append(seance("estimee", try jour(0), .seanceQualite, repetitions: [repetition(allure: 300, fcFin: 153)]))
+    let fcFin = try jauge(try carte(seances, "cible"), .fcFinRepetitions)
+    let sansFormat = try jauge(try carte(seances, "estimee"), .fcFinRepetitions)
+
+    #expect(fcFin.trait == 153)
+    #expect(sansFormat.trait == nil)
+    #expect(sansFormat.enCours != nil)
 }
 
 @Test func moinsDeQuatreSeancesDeLEchantillonDonnentUneNormeEnCours() throws {
@@ -237,15 +266,23 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     // refHr = 164 : allureNorm = allure. Échantillon : 300, 302, 304, 306 s/km (moyenne 303) ; la séance vaut 304.
     var seances: [SeanceVue] = []
     for (indice, allure) in [300.0, 302, 304, 306].enumerated() {
-        seances.append(seance("ss-\(indice)", try jour(-10 * (indice + 1)), .sousSeuil, repetitions: [repetition(allure: allure, fcFin: 164)]))
+        seances.append(seance(
+            "ss-\(indice)", try jour(-10 * (indice + 1)), .sousSeuil, repetitions: [repetition(allure: allure, fcFin: 164)],
+            format: "3×10′", fcFinRecup: 130 + 2 * Double(indice)
+        ))
     }
-    seances.append(seance("cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 304, fcFin: 164)]))
+    seances.append(seance(
+        "cible", try jour(0), .sousSeuil, repetitions: [repetition(allure: 304, fcFin: 164)], format: "3×10′", fcFinRecup: 135
+    ))
     let c = try carte(seances, "cible")
 
-    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureNorm])
+    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureNorm, .fcFinRecuperation])
     let allure = try jauge(c, .allureNorm)
     #expect(allure.trait == 303)
     #expect(allure.ecart == 1)
+    let recup = try jauge(c, .fcFinRecuperation)
+    #expect(recup.trait == 133)
+    #expect(recup.valeur == 135)
 }
 
 @Test func uneSortieLongueSeJugeAuDecouplageArrondi() throws {
@@ -289,21 +326,27 @@ private func jauge(_ carte: CarteSeance, _ cle: CleJauge) throws -> LigneJauge {
     #expect(try jauge(c, .dPlus).valeur == 150)
 }
 
-@Test func uneSeanceQualiteAUnVerdictNeutreEtDesJaugesFcEtCharge() throws {
-    // Point de décision 1 : séance qualité aux répétitions estimées (D-021) : jauges FC moyenne et charge, verdict
-    // neutre « Répétitions estimées ».
-    let seances = [
-        seance("q-10", try jour(-10), .seanceQualite, fcMoy: 150, charge: 40),
-        seance("q-20", try jour(-20), .seanceQualite, fcMoy: 150, charge: 42),
-        seance("q-30", try jour(-30), .seanceQualite, fcMoy: 150, charge: 44),
-        seance("q-40", try jour(-40), .seanceQualite, fcMoy: 150, charge: 46),
-        seance("cible", try jour(0), .seanceQualite, fcMoy: 152, charge: 43),
-    ]
+@Test func uneSeanceQualiteAUnVerdictNeutreEtDesJaugesDeSesRepetitions() throws {
+    // D-041 : séance qualité : jauges sur les répétitions (FC de fin, allure, FC de fin de récupération), pas sur la
+    // séance entière ; verdict neutre « Répétitions estimées ». Échantillon : même format, FC de récupération 130 à 136.
+    var seances: [SeanceVue] = []
+    for (indice, recup) in [130.0, 132, 134, 136].enumerated() {
+        seances.append(seance(
+            "q-\(indice)", try jour(-10 * (indice + 1)), .seanceQualite,
+            fcMoy: 150, charge: 40, repetitions: [repetition(allure: 250, fcFin: 170)], format: "6×3′", fcFinRecup: recup
+        ))
+    }
+    seances.append(seance(
+        "cible", try jour(0), .seanceQualite, fcMoy: 152, charge: 43, repetitions: [repetition(allure: 250, fcFin: 172)],
+        format: "6×3′", fcFinRecup: 131
+    ))
     let c = try carte(seances, "cible")
 
     #expect(c.verdict == .neutre("Répétitions estimées"))
-    #expect(c.jauges.map(\.cle) == [.fcMoy, .charge])
-    #expect(try jauge(c, .charge).trait == 43)
+    #expect(c.jauges.map(\.cle) == [.fcFinRepetitions, .allureNorm, .fcFinRecuperation])
+    #expect(try jauge(c, .fcFinRepetitions).valeur == 172)
+    #expect(try jauge(c, .fcFinRecuperation).trait == 133)
+    #expect(try jauge(c, .fcFinRecuperation).valeur == 131)
 }
 
 // MARK: - 04, Carte de séance : périmètre et cohérence
@@ -369,4 +412,15 @@ func mesureCartesSeances() throws {
     let moyenne = millisecondes(ContinuousClock.now - debut) / 20
     print(String(format: "cartesSeances (2 000 séances, 4 ans, moyenne sur 20 itérations) : %.3f ms", moyenne))
     #expect(moyenne < 5)
+}
+
+@Test func laFcDeFinDeRecuperationEstFacultativeDansLeJson() throws {
+    // D-041 : clé absente du JSON quand elle est nil ; un JSON mémorisé avant D-041 se relit avec nil.
+    let sans = seance("s", try jour(0), .sousSeuil)
+    let json = String(decoding: try JSONEncoder().encode(sans), as: UTF8.self)
+    #expect(!json.contains("fcFinRecup_bpm"))
+    #expect(try JSONDecoder().decode(SeanceVue.self, from: Data(json.utf8)).fcFinRecup_bpm == nil)
+
+    let avec = seance("a", try jour(0), .sousSeuil, fcFinRecup: 131)
+    #expect(try JSONDecoder().decode(SeanceVue.self, from: JSONEncoder().encode(avec)).fcFinRecup_bpm == 131)
 }

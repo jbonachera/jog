@@ -545,6 +545,9 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
     public var fcCourse_bpm: Double?
     /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
     public var temperature_c: Double?
+    /// FC en fin de récupération, moyenne sur les récupérations entre répétitions (D-041) ; nil sans récupération mesurable
+    /// ou pour une séance mémorisée avant D-041. Clé absente du JSON quand elle est nil.
+    public var fcFinRecup_bpm: Double?
 
     public init(
         cleSource: String, date: DateCivile, debutUtc: Double, nom: String?, marquage: Marquage,
@@ -552,7 +555,7 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
         mp_min: Double, segmentsMp: [SegmentMp], repetitions: [Repetition], format: String?, recup_s: Double?,
         ef: Double?, fcPic: Double?, decouplage: Decouplage?, lignesDroites: Bool, distanceRef_km: Double?, temps_s: Double?,
         repetitionsEstimees: Bool? = nil, dPlus_m: Double? = nil, fcCourse_bpm: Double? = nil,
-        temperature_c: Double? = nil
+        temperature_c: Double? = nil, fcFinRecup_bpm: Double? = nil
     ) {
         self.cleSource = cleSource
         self.date = date
@@ -580,6 +583,7 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
         self.dPlus_m = dPlus_m
         self.fcCourse_bpm = fcCourse_bpm
         self.temperature_c = temperature_c
+        self.fcFinRecup_bpm = fcFinRecup_bpm
     }
 
     /// Décodage explicite : `repetitionsEstimees` est facultatif dans les JSON anciens (mémoire, oracle), donc lu à part.
@@ -612,6 +616,7 @@ public struct SeanceIntrinseque: Codable, Sendable, Equatable {
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
         temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
+        fcFinRecup_bpm = try c.decodeIfPresent(Double.self, forKey: .fcFinRecup_bpm)
     }
 }
 
@@ -647,6 +652,9 @@ public struct Seance: Codable, Sendable, Equatable {
     public var fcCourse_bpm: Double?
     /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
     public var temperature_c: Double?
+    /// FC en fin de récupération, moyenne sur les récupérations entre répétitions (D-041) ; nil sans récupération mesurable
+    /// ou pour une séance mémorisée avant D-041. Clé absente du JSON quand elle est nil.
+    public var fcFinRecup_bpm: Double?
     public var type: TypeSeance
 
     public init(intrinseque s: SeanceIntrinseque, type: TypeSeance) {
@@ -676,6 +684,7 @@ public struct Seance: Codable, Sendable, Equatable {
         dPlus_m = s.dPlus_m
         fcCourse_bpm = s.fcCourse_bpm
         temperature_c = s.temperature_c
+        fcFinRecup_bpm = s.fcFinRecup_bpm
         self.type = type
     }
 
@@ -709,6 +718,7 @@ public struct Seance: Codable, Sendable, Equatable {
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
         temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
+        fcFinRecup_bpm = try c.decodeIfPresent(Double.self, forKey: .fcFinRecup_bpm)
         type = try c.decode(TypeSeance.self, forKey: .type)
     }
 }
@@ -744,6 +754,9 @@ public struct SeanceVue: Codable, Sendable, Equatable {
     public var fcCourse_bpm: Double?
     /// Température extérieure au départ, en °C (D-039) ; nil sans mesure. Clé absente du JSON quand elle est nil.
     public var temperature_c: Double?
+    /// FC en fin de récupération, moyenne sur les récupérations entre répétitions (D-041) ; nil sans récupération mesurable
+    /// ou pour une séance mémorisée avant D-041. Clé absente du JSON quand elle est nil.
+    public var fcFinRecup_bpm: Double?
     public var type: TypeSeance
 
     public init(seance: Seance) {
@@ -773,6 +786,7 @@ public struct SeanceVue: Codable, Sendable, Equatable {
         dPlus_m = s.dPlus_m
         fcCourse_bpm = s.fcCourse_bpm
         temperature_c = s.temperature_c
+        fcFinRecup_bpm = s.fcFinRecup_bpm
         type = seance.type
     }
 
@@ -805,6 +819,7 @@ public struct SeanceVue: Codable, Sendable, Equatable {
         dPlus_m = try c.decodeIfPresent(Double.self, forKey: .dPlus_m)
         fcCourse_bpm = try c.decodeIfPresent(Double.self, forKey: .fcCourse_bpm)
         temperature_c = try c.decodeIfPresent(Double.self, forKey: .temperature_c)
+        fcFinRecup_bpm = try c.decodeIfPresent(Double.self, forKey: .fcFinRecup_bpm)
         type = try c.decode(TypeSeance.self, forKey: .type)
     }
 }

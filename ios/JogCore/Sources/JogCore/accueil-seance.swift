@@ -1,6 +1,7 @@
 // Carte de séance de l'accueil (S2 ; D-025 ; 04, « Carte de séance » ; D-006 ; D-015 ; D-027 ; docs/implementation/
 // refonte-accueil.md, lots 6 et 7). Fonctions pures sur la Vue. Chaque jauge compare la séance à son échantillon : les
-// séances de sa famille datées de 56 jours avant elle (sous-seuil : les 6 précédentes). Course et test (lot 7) se
+// séances de sa famille datées de 56 jours avant elle (sous-seuil : les 6 précédentes). Les séances à répétitions (sous-seuil
+// et qualité, D-041) se comparent aux 6 précédentes de même format. Course et test (lot 7) se
 // comparent à leur niveau de la veille (VDOT), aux courses de même distance (FC) et aux sous-seuil de 56 jours (charge).
 import Foundation
 
@@ -11,7 +12,7 @@ public enum VerdictSeance: Sendable, Equatable {
 
 /// Jauges de la carte de séance (04, « Carte de séance »).
 public enum CleJauge: Sendable, Equatable {
-    case fcMoy, ef, fcFinRepetitions, allureNorm, decouplage, dPlus, vdot, charge
+    case fcMoy, ef, fcFinRepetitions, allureNorm, fcFinRecuperation, decouplage, dPlus, vdot, charge
 }
 
 public struct JaugeSeance: Sendable, Equatable {
@@ -89,6 +90,10 @@ private struct IndexCartes {
     let fcCourse: [Double?]
     let ef: [Double?]
     let fcFin: [Double?]
+    /// FC de fin de récupération (D-041).
+    let fcFinRecup: [Double?]
+    /// Séances à répétitions (sous-seuil et qualité) par format (« 3×10′ »), pour l'échantillon de leurs jauges (D-041).
+    let parFormat: [String: Serie]
     let allureNorm: [Double?]
     let decouplage: [Double?]
     let dPlus: [Double?]
@@ -109,6 +114,15 @@ private struct IndexCartes {
             serie.indices.append(i)
             series[f] = serie
         }
+        var parFormat: [String: Serie] = [:]
+        for i in ordre {
+            let s = vue.seances[i]
+            guard s.type == .sousSeuil || s.type == .seanceQualite, let format = s.format else { continue }
+            var serie = parFormat[format] ?? Serie()
+            serie.jours.append(jours[i])
+            serie.indices.append(i)
+            parFormat[format] = serie
+        }
         let perfs = vue.seances.map(performance)
         let vdotPerf = perfs.map { $0?.vdot ?? 0 }
         let ordrePerf = ordre.filter { perfs[$0] != nil }
@@ -127,12 +141,14 @@ private struct IndexCartes {
         self.seances = vue.seances
         self.jours = jours
         self.series = series
+        self.parFormat = parFormat
         self.coursesParDistance = coursesParDistance
         self.globaux = globaux
         self.fcMoy = vue.seances.map { $0.fcMoy }
         self.fcCourse = vue.seances.map { $0.fcCourse_bpm ?? $0.fcMoy }
         self.ef = vue.seances.map { $0.ef }
         self.fcFin = vue.seances.map { (s: SeanceVue) -> Double? in moyenneDesFinies(s.repetitions.map { $0.fcFin }) }
+        self.fcFinRecup = vue.seances.map { $0.fcFinRecup_bpm }
         self.allureNorm = vue.seances.map { allureNormSeance($0, globaux) }
         self.decouplage = vue.seances.map { $0.decouplage?.valeur }
         self.dPlus = vue.seances.map { $0.dPlus_m }
@@ -142,14 +158,16 @@ private struct IndexCartes {
         self.niveauVeille = niveauxLaVeille(ordrePerf, jours: jours, vdot: vdotPerf)
     }
 
-    /// Indices des séances de l'échantillon de la séance `i` (D-025) : même famille, datées de s − 56 à s − 1 ; pour le
-    /// sous-seuil, les 6 précédentes, quelle que soit leur ancienneté. Le jour de s n'entre jamais.
+    /// Indices des séances de l'échantillon de la séance `i` (D-025) : même famille, datées de s − 56 à s − 1. Séances à
+    /// répétitions (sous-seuil et qualité, D-041) : les 6 précédentes de même format, des deux types, quelle que soit leur
+    /// ancienneté ; sans format (répétitions estimées), aucune. Le jour de s n'entre jamais.
     func echantillon(de i: Int) -> ArraySlice<Int> {
-        guard let f = famille(seances[i].type), let serie = series[f] else { return [] }
-        if f == .sousSeuil {
+        if seances[i].type == .sousSeuil || seances[i].type == .seanceQualite {
+            guard let format = seances[i].format, let serie = parFormat[format] else { return [] }
             let fin = premierIndice(serie.jours, atteignant: jours[i])
             return serie.indices[max(0, fin - ACCUEIL.seancesEchantillonSousSeuil)..<fin]
         }
+        guard let f = famille(seances[i].type), let serie = series[f] else { return [] }
         return fenetre56(serie, jours[i])
     }
 
@@ -169,15 +187,9 @@ private struct IndexCartes {
             )
 
         case .sousSeuil:
-            let p = paramsAuJour(s.date)
-            let fcFinJauge = jaugeSeance(
-                .fcFinRepetitions, fcFin[i], fcFin, ech, precision: PRECISION.bpm, sens: .hautSeulement
-            )
-            let allure = jaugeSeance(
-                .allureNorm, allureNorm[i], allureNorm, ech, precision: PRECISION.allureSkm, sens: .hautSeulement
-            )
             return CarteSeance(
-                cleSource: s.cleSource, type: s.type, verdict: verdictSousSeuil(s, p), jauges: [fcFinJauge, allure]
+                cleSource: s.cleSource, type: s.type, verdict: verdictSousSeuil(s, paramsAuJour(s.date)),
+                jauges: jaugesRepetitions(de: i)
             )
 
         case .sortieLongue:
@@ -193,14 +205,22 @@ private struct IndexCartes {
             )
 
         case .seanceQualite:
-            let fc = jaugeSeance(.fcMoy, fcMoy[i], fcMoy, ech, precision: PRECISION.bpm, sens: .hautSeulement)
-            let charge = jaugeSeance(
-                .charge, self.charge[i], self.charge, ech, precision: PRECISION.charge, sens: .deuxCotes
-            )
             return CarteSeance(
-                cleSource: s.cleSource, type: s.type, verdict: .neutre("Répétitions estimées"), jauges: [fc, charge]
+                cleSource: s.cleSource, type: s.type, verdict: .neutre("Répétitions estimées"),
+                jauges: jaugesRepetitions(de: i)
             )
         }
+    }
+
+    /// Jauges d'une séance à répétitions, sous-seuil ou qualité (D-041) : FC de fin de répétition, allure des répétitions
+    /// (normalisée à la FC de référence) et FC de fin de récupération, face aux séances de même format.
+    private func jaugesRepetitions(de i: Int) -> [JaugeSeance] {
+        let ech = echantillon(de: i)
+        return [
+            jaugeSeance(.fcFinRepetitions, fcFin[i], fcFin, ech, precision: PRECISION.bpm, sens: .hautSeulement),
+            jaugeSeance(.allureNorm, allureNorm[i], allureNorm, ech, precision: PRECISION.allureSkm, sens: .hautSeulement),
+            jaugeSeance(.fcFinRecuperation, fcFinRecup[i], fcFinRecup, ech, precision: PRECISION.bpm, sens: .hautSeulement),
+        ]
     }
 
     /// Carte d'une course ou d'un test (04, « Carte de séance » ; point de décision 1) : VDOT face au niveau de la veille,

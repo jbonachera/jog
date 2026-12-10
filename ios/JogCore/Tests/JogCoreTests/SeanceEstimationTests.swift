@@ -360,7 +360,7 @@ private func intervalleSecondes(_ g: GrilleSeance, _ plage: Plage) -> (debut: Do
         #expect(semaineAvec.min == semaineSans.min)
     }
 
-    // Séances : tout sauf le type, les répétitions, le format, la récupération, l'estimation, les minutes et la charge.
+    // Séances : tout sauf le type, les répétitions, le format, la récupération (et sa FC de fin), l'estimation, les minutes et la charge.
     #expect(vueAvec.seances.count == vueSans.seances.count)
     for (a, b) in zip(vueAvec.seances, vueSans.seances) {
         var normalisee = a
@@ -368,6 +368,7 @@ private func intervalleSecondes(_ g: GrilleSeance, _ plage: Plage) -> (debut: Do
         normalisee.repetitions = b.repetitions
         normalisee.format = b.format
         normalisee.recup_s = b.recup_s
+        normalisee.fcFinRecup_bpm = b.fcFinRecup_bpm
         normalisee.repetitionsEstimees = b.repetitionsEstimees
         normalisee.minutes = b.minutes
         normalisee.charge = b.charge
@@ -632,4 +633,37 @@ private func footingSynthetique(_ cle: String, _ date: DateCivile, fcMoy: Double
 /// Séances intrinsèques de pivots, telles que la Vue les reçoit.
 private func classeesEnSeance(_ pivots: [ActivitePivot]) throws -> [SeanceIntrinseque] {
     try pivots.map { try calculerSeanceIntrinseque($0, parametres) }
+}
+
+@Test func d041LaFcDeFinDeRecuperationEstLaFcLisseeAvantLaRepetitionSuivante() throws {
+    // D-041 : 6 répétitions à 175 bpm, récupérations de 2 min à 130 bpm : la FC lissée sur 30 s juste avant chaque
+    // répétition suivante vaut environ 130 (palier, à la transition près), moyennée sur les 5 récupérations. Elle n'est pas la FC de fin (175).
+    let seance = try calculerSeanceIntrinseque(pivotAutreApp(fractionne(), date: "2026-10-19"), parametres)
+    let recup = try #require(seance.fcFinRecup_bpm)
+
+    #expect(abs(recup - 130) < 3, "\(recup)")
+    #expect(recup < seance.repetitions[0].fcFin - 30)
+}
+
+@Test func d041UneRecuperationPlusCourteQueLaFenetreDeLissageNeSeMesurePas() throws {
+    // D-041 : trois répétitions par les tours. Récupérations de 60 s : FC de fin de récupération mesurée (environ 120).
+    // Récupérations de 20 s (< 30 s) : la fenêtre de lissage mordrait sur la répétition, aucune FC de fin de récupération.
+    func trois(recup: Int) throws -> SeanceIntrinseque {
+        var morceaux = [Morceau(duree: 300, fc: 120, vitesse: 3)]
+        var tours: [Tour] = []
+        for k in 0..<3 {
+            tours.append(Tour(iDebut: 300 + k * (180 + recup), iFin: 479 + k * (180 + recup), declenchement: .manuel))
+            morceaux.append(Morceau(duree: 180, fc: 175, vitesse: 4.35))
+            if k < 2 { morceaux.append(Morceau(duree: recup, fc: 120, vitesse: 2.8)) }
+        }
+        morceaux.append(Morceau(duree: 240, fc: 120, vitesse: 3))
+        return try calculerSeanceIntrinseque(pivotConstruit(morceaux, tours: tours), parametres)
+    }
+    let longues = try trois(recup: 60)
+    let courtes = try trois(recup: 20)
+
+    #expect(longues.repetitions.count == 3)
+    #expect(abs(try #require(longues.fcFinRecup_bpm) - 120) < 5)
+    #expect(courtes.repetitions.count == 3)
+    #expect(courtes.fcFinRecup_bpm == nil)
 }

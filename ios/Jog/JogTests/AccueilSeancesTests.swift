@@ -337,7 +337,7 @@ private func jaugeMain(
 }
 
 // 04, Carte de séance (sous-seuil) : deux jauges, FC de fin de répétition puis allure normalisée. L'allure s'écrit m:ss,
-// son écart en secondes signées (« −2 s »), et la phrase nomme les 6 séances sous-seuil précédentes.
+// son écart en secondes signées (« −2 s »), et la phrase nomme les 6 séances de même format précédentes.
 @Test func lesJaugesDUnSousSeuilSontDansLOrdreAvecLeurFormat() throws {
     let s = seance("ss", "2026-10-29", .sousSeuil, km: 14.8, dureeMin: 67, format: "2×8′")
     let c = CarteSeance(cleSource: "ss", type: .sousSeuil, verdict: .ok("Maîtrisée"), jauges: [
@@ -348,7 +348,7 @@ private func jaugeMain(
     #expect(jauges.map(\.libelle) == ["FC fin", "Allure"])
     #expect(jauges.map(\.valeur) == ["166 bpm", "3:54"])
     #expect(jauges.map(\.ecart) == ["+1", "−2 s"])
-    #expect(jauges[1].phrase == "6 séances sous-seuil précédentes, habituel 3:50–4:02")
+    #expect(jauges[1].phrase == "6 séances de même format précédentes, habituel 3:50–4:02")
 }
 
 // 04, Carte de séance (sortie longue) : découplage en pourcentage (« 6,1 % », écart « +1,9 »), puis D+ en mètres

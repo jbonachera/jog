@@ -594,3 +594,21 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Raison** : une même séance affiche une seule FC de fin, et le point du nuage se lit face à la jauge.
 - **Impacts** : `point` de `seance-historique.swift`, libellé « allure × FC de fin de répétition » de l'historique.
 - **Maquette** : [seance-historique.html](maquette/seance-historique.html).
+
+## D-041 · Jauges des séances à répétitions
+
+- **Date** : 2026-12-10
+- **Question** : Sur l'écran Séance d'une séance qualité, les jauges (FC moyenne, charge) moyennent toute la séance, échauffement et récupérations compris. Que comparer, et à quoi ?
+- **Décision** :
+  - Les séances à répétitions (sous-seuil et séance qualité) portent les mêmes trois jauges, dans cet ordre : FC de fin de répétition (D-036, D-040) · allure des répétitions (`allureNorm`, D-004, moyenne des répétitions seules) · **FC de fin de récupération**.
+  - FC de fin de récupération : pour chaque récupération entre deux répétitions d'une même série, la FC lissée sur 30 s (D-036) à l'échantillon qui précède la répétition suivante ; moyenne sur la séance. Pas de récupération après la dernière répétition (c'est le retour au calme, D-038). Une récupération de moins de 30 s n'est pas mesurée (la fenêtre mordrait sur la répétition). Plus bas est meilleur, comme la FC de fin.
+  - Échantillon de comparaison : les 6 séances précédentes de **même format** (« 3×10′ »), quelle que soit leur ancienneté, sous-seuil et qualité mélangées. Un 3×10′ ne se compare plus à un 6×3′. Sans format (répétitions estimées, D-021), pas d'échantillon : « Norme en cours ». Même minimum (4) que D-025.
+  - Le verdict ne change pas (sous-seuil : répétitions hors bande ; qualité : « Répétitions estimées »). Les jauges « FC moy. » et « Charge » de la séance qualité disparaissent.
+  - La FC de fin de répétition, déjà présente, reste. Seule la tendance (le trait et la bande) change d'échantillon.
+- **Options écartées** :
+  - garder la fenêtre de 56 jours pour la séance qualité : à format égal, trop peu de séances pour atteindre 4 ;
+  - allure brute pour la séance qualité : mélangée au sous-seuil de même format, elle perdrait la correction par la FC de fin que le sous-seuil applique déjà ;
+  - FC de récupération à un instant fixe (60 s après la répétition) : dépend de la durée de la récupération, qui varie.
+- **Raison** : la forme d'une séance de qualité se lit dans l'allure tenue sur les répétitions et dans la façon dont la FC redescend entre elles, pas dans une moyenne diluée par l'échauffement.
+- **Impacts** : `FORMAT_SEANCE` passe à 5 (toutes les séances sont recalculées une fois pour porter `fcFinRecup_bpm`) ; nouvelle clé de séance `fcFinRecup_bpm` (absente du JSON quand elle est nil, relue nil pour les séances mémorisées avant) ; `CleJauge.fcFinRecuperation` (« FC récup. »). La phrase d'échantillon dit « séances de même format précédentes ». [04](04-metriques.md), « Carte de séance ».
+- **À valider sur données réelles** : la fiabilité de la FC lissée en fin de récupération courte (30 à 60 s) ; le nombre de séances atteignant le minimum de 4 à même format.

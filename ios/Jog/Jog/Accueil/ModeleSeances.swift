@@ -242,12 +242,10 @@ enum ModeleSeances {
         switch (type, cle) {
         case (.course, _), (.test, _):
             return cle == .fcMoy ? "courses de même distance" : "séances sous-seuil des \(semaines)"
-        case (.sousSeuil, _):
-            return "séances sous-seuil précédentes"
+        case (.sousSeuil, _), (.seanceQualite, _):
+            return "séances de même format précédentes"
         case (.sortieLongue, _):
             return "sorties longues des \(semaines)"
-        case (.seanceQualite, _):
-            return "séances de qualité des \(semaines)"
         case (.footing, _), (.footingLignesDroites, _):
             return "footings des \(semaines)"
         }
@@ -259,6 +257,7 @@ enum ModeleSeances {
         case .ef: "Efficacité"
         case .fcFinRepetitions: "FC fin"
         case .allureNorm: "Allure"
+        case .fcFinRecuperation: "FC récup."
         case .decouplage: "Découpl."
         case .dPlus: "D+"
         case .vdot: "VDOT"
@@ -269,7 +268,7 @@ enum ModeleSeances {
     /// Ce qui se dit et s'écrit d'une jauge : le format de la valeur, de l'écart et des bornes (D-015).
     private static func gabarit(_ cle: CleJauge) -> ModeleJauges.Gabarit {
         switch cle {
-        case .fcMoy, .fcFinRepetitions:
+        case .fcMoy, .fcFinRepetitions, .fcFinRecuperation:
             return ModeleJauges.Gabarit(
                 texte: { ModeleApercu.nombre($0) + " bpm" },
                 lue: { ModeleApercu.nombre($0) + " battements par minute" },

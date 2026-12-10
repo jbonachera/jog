@@ -20,8 +20,13 @@ public struct Repetitions: Codable, Sendable, Equatable {
     public var plages: [Plage]
     @ChampNul public var format: String?
     @ChampNul public var recup_s: Double?
+    /// FC en fin de récupération, moyenne sur les récupérations entre répétitions (D-041) ; nil sans récupération mesurable.
+    public var fcFinRecup_bpm: Double?
 
-    public init(repetitions: [Repetition], plages: [Plage], format: String?, recup_s: Double?) {
+    public init(
+        repetitions: [Repetition], plages: [Plage], format: String?, recup_s: Double?, fcFinRecup_bpm: Double? = nil
+    ) {
+        self.fcFinRecup_bpm = fcFinRecup_bpm
         self.repetitions = repetitions
         self.plages = plages
         self.format = format

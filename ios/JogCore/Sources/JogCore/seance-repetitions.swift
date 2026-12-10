@@ -185,10 +185,15 @@ func mettreEnForme(_ g: GrilleSeance, _ series: [[Plage]]) throws -> Repetitions
     var repetitions: [Repetition] = []
     var plages: [Plage] = []
     var recuperations: [Double] = []
+    var fcFinRecups: [Double] = []
     let ga = grilleAjusteePente(g)  // allure à plat (GAP, D-029)
     for serie in series {
         for (k, r) in serie.enumerated() {
-            if k + 1 < serie.count { recuperations.append(ecartEntre(g, r, serie[k + 1])) }
+            if k + 1 < serie.count {
+                let ecart = ecartEntre(g, r, serie[k + 1])
+                recuperations.append(ecart)
+                if let fc = fcFinDeRecuperation(g, serie[k + 1], ecart) { fcFinRecups.append(fc) }
+            }
             let duree = dureeDuPlage(g, r)
             let distance = distanceDuPlage(ga, r)
             plages.append(r)
@@ -207,7 +212,8 @@ func mettreEnForme(_ g: GrilleSeance, _ series: [[Plage]]) throws -> Repetitions
         repetitions: repetitions,
         plages: plages,
         format: try formatRepetitions(repetitions),
-        recup_s: recupMediane.map { mathRoundJS($0) }
+        recup_s: recupMediane.map { mathRoundJS($0) },
+        fcFinRecup_bpm: moyenneDesFinies(fcFinRecups)
     )
 }
 
@@ -271,6 +277,15 @@ private func distanceA(_ g: GrilleSeance, _ instant: Double) -> Double {
 // Une répétition dure au moins 2 min : la fenêtre reste dans la répétition.
 private func fcFinDuPlage(_ g: GrilleSeance, _ r: Plage) -> Double {
     g.fcLissee_bpm[r.b]
+}
+
+// FC de fin de récupération (D-041) : FC lissée sur les 30 s qui précèdent la répétition suivante, au dernier échantillon
+// de la récupération. Une récupération plus courte que la fenêtre de lissage ne se mesure pas (la fenêtre mordrait sur la
+// répétition) : nil.
+private func fcFinDeRecuperation(_ g: GrilleSeance, _ suivante: Plage, _ ecart_s: Double) -> Double? {
+    guard ecart_s >= DUREE_MIN_RECUPERATION_FC_S, suivante.a > 0 else { return nil }
+    let fc = g.fcLissee_bpm[suivante.a - 1]
+    return fc.isFinite ? fc : nil
 }
 
 // Écart entre la fin de la plage a et le début de la plage b.

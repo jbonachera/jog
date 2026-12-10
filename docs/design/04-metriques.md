@@ -338,14 +338,17 @@ Bande de norme par défaut : `moyenne ± 0,95 × écart-type de population` de l
 
 Règle de [D-025](decisions.md#d-025--carte-de-séance-par-type-et-normes-par-type).
 
-**Échantillon de référence** d'une séance `s` : les séances du même type datées de `s − 56` à `s − 1` (sous-seuil : les 6 séances sous-seuil précédentes). Au moins 4 séances, sinon la jauge n'a ni trait ni bande et affiche « Norme en cours (n sur 4) ».
+**Échantillon de référence** d'une séance `s` : les séances du même type datées de `s − 56` à `s − 1` (séances à répétitions, sous-seuil et qualité : les 6 séances précédentes de même format, [D-041](decisions.md#d-041--jauges-des-séances-à-répétitions)). Au moins 4 séances, sinon la jauge n'a ni trait ni bande et affiche « Norme en cours (n sur 4) ».
 
 | Type | Jauges (trait = moyenne de l'échantillon, sauf mention) | Verdict : OK · À surveiller · Alerte |
 |---|---|---|
 | Footing | FC moyenne (bpm) · EF | FC moy. ≤ [easyCap] : « Bien facile » · ≤ [easyCap] + 5 : « Un peu rapide » · au-delà : « Trop rapide » |
-| Sous-seuil | FC de fin de répétition, moyenne de la séance (bpm) · `allureNorm(séance)` (écart en s/km) | 0 répétition hors sous-seuil : « Maîtrisée » · 1 ou 2 : « Un peu haut » · 3 ou plus : « Au-dessus du seuil » |
+| Sous-seuil | FC de fin de répétition, moyenne de la séance (bpm) · `allureNorm(séance)` (écart en s/km) · FC de fin de récupération, moyenne (bpm) | 0 répétition hors sous-seuil : « Maîtrisée » · 1 ou 2 : « Un peu haut » · 3 ou plus : « Au-dessus du seuil » |
+| Séance qualité | mêmes trois jauges que le sous-seuil, sur ses répétitions (détectées ou estimées) | « Répétitions estimées », neutre |
 | Sortie longue | Découplage (%) · D+ (m) | découplage ≤ 5 % : « A tenu » · ≤ 8 % : « Dérive en fin » · au-delà : « Forte dérive ». Non utilisable : « Découplage non mesurable », neutre |
 | Course, test | VDOT (trait : niveau la veille, bande ±0,5) · FC moyenne (trait et bande : courses et tests de même distance, au moins 2) · charge (trait : moyenne des séances sous-seuil de l'échantillon) | VDOT − niveau > +0,5 : « Au-dessus du niveau » · de −0,5 à +0,5 : « Conforme » · < −0,5 : « En dessous du niveau » (neutre) |
+
+**FC de fin de récupération** (D-041) = pour chaque récupération entre deux répétitions d'une même série, la FC lissée sur les 30 s qui précèdent la répétition suivante ; moyenne sur la séance. Une récupération de moins de 30 s n'est pas mesurée. Plus bas est meilleur, comme la FC de fin de répétition.
 
 **D+** = somme des hausses d'altitude entre points successifs du tracé, après lissage sur 30 s, en ignorant les points de précision verticale invalide. Arrondi au mètre.
 

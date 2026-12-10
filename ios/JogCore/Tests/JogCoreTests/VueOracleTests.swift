@@ -13,8 +13,8 @@ private func auFormatDesGoldens(_ valeur: JSONValue) -> JSONValue {
 }
 
 /// Clés de séance apparues après la fabrication des goldens, qui ne les portent pas : `dPlus_m` (lot 5, D-025) et
-/// `fcCourse_bpm` (D-038, vérifiée par les tests d038 de SeanceReglesSpecTests).
-private let CLES_APRES_GOLDENS: Set<String> = ["dPlus_m", "fcCourse_bpm"]
+/// `fcCourse_bpm` (D-038, vérifiée par les tests d038 de SeanceReglesSpecTests) et `fcFinRecup_bpm` (D-041, tests d041).
+private let CLES_APRES_GOLDENS: Set<String> = ["dPlus_m", "fcCourse_bpm", "fcFinRecup_bpm"]
 
 /// Adaptateur : la sortie comparée perd les clés de `CLES_APRES_GOLDENS`, et seulement celles-là, partout où une séance
 /// est sérialisée (récursivement).
