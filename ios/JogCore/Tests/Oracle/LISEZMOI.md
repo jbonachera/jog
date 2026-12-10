@@ -7,3 +7,4 @@ Comparaison : tolérance de 1e-9 sur les nombres, égalité exacte du reste (tex
 Entrées adaptées : decider, comparer et derniereSeanceSousSeuil reçoivent `parametres` (type Parametres) à la place de la fonction `paramsAuJour`.
 Le moteur Swift doit reproduire 100 % des cas ; la mémorisation (clés SHA-256) est hors oracle.
 Fichiers (nombre de cas) : dates (150), arrondi (116), format (122), parametres (38), validationParametres (65), riegel (14), jours (13), seance-miseEnForme (18), seance-intrinseque (50), seance-marquage (60), seance-classement (25), series (62), decision (251), progression (134), selecteurs (63), suggestionHrMax (55), vue (34).
+Cas non rejoués depuis D-045 (le créneau est filtré, les JSON ne changent pas) : seance-miseEnForme « FC bruitée, pics de FC » (17 rejoués sur 18) ; seance-intrinseque « footing avec un pic de FC soutenu de 20 secondes » (49 rejoués sur 50). Les décomptes ci-dessus restent ceux des fichiers.

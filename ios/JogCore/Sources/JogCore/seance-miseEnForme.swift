@@ -32,11 +32,13 @@ public func miseEnForme(_ pivot: ActivitePivot) throws -> GrilleSeance {
     let vitesse = flux.vitesse_ms != nil
         ? prolonger(flux.vitesse_ms, t)
         : vitesseDepuisDistance(distance, t)
-    let fc = prolonger(flux.fc_bpm, t)
+    // D-045 : les mesures aberrantes sont retirées avant le rééchantillonnage de D-013.
+    let filtre = filtrerFc(flux.fc_bpm, t)
+    let fc = prolonger(filtre.fc, t)
 
     // Sans colonne de FC, aucune mesure : la dernière reste NaN.
     var fcMesuree = [Double](repeating: .nan, count: n)
-    if let mesures = flux.fc_bpm {
+    if let mesures = filtre.fc {
         var derniere = Double.nan
         for i in 0..<n {
             let mesure = Double(mesures[i])
@@ -55,8 +57,53 @@ public func miseEnForme(_ pivot: ActivitePivot) throws -> GrilleSeance {
         fcMesuree_bpm: fcMesuree,
         // Une fenêtre de 30 s à 1 s : les 30 échantillons t−29 … t, t inclus.
         fcLissee_bpm: moyenneGlissante(fc, t, dt, FENETRE_FC_LISSEE_S - 1, 0),
+        fcRejetee_s: filtre.rejetee_s,
         alt_m: flux.alt_m.map { $0.map { Double($0) } }
     )
+}
+
+/// Filtre des mesures de FC aberrantes (D-045), avant le rééchantillonnage de D-013. Rend la FC avec NaN à chaque mesure
+/// rejetée, et la somme des poids dt des mesures rejetées (`rejetee_s`). nil sans FC.
+///
+/// Une mesure est rejetée si elle sort de [FC_MIN_VALIDE_BPM ; FC_MAX_VALIDE_BPM], ou si elle s'écarte de plus de
+/// max(ECART_MIN_HAMPEL_FC_BPM ; SEUIL_HAMPEL_FC_MAD × FACTEUR_MAD_NORMAL × MAD) de la médiane des mesures retenues de
+/// [t − DEMI_FENETRE_HAMPEL_FC_S ; t + DEMI_FENETRE_HAMPEL_FC_S] (la mesure testée incluse). Une fenêtre de moins de
+/// MESURES_MIN_HAMPEL_FC mesures ne rejette rien. Les mesures sont jugées sur la même fenêtre, sans itération.
+public func filtrerFc(_ fc: [Float]?, _ t: [Double]) -> (fc: [Float]?, rejetee_s: Double) {
+    guard let fc else { return (nil, 0) }
+    let n = t.count
+    let mesures = (0..<n).map { $0 < fc.count ? Double(fc[$0]) : Double.nan }
+
+    // Une mesure NaN ne passe pas les comparaisons : elle n'est jamais retenue.
+    var retenue = [Bool](repeating: false, count: n)
+    var candidates: [Int] = []
+    for i in 0..<n where mesures[i] >= FC_MIN_VALIDE_BPM && mesures[i] <= FC_MAX_VALIDE_BPM {
+        retenue[i] = true
+        candidates.append(i)
+    }
+
+    // Fenêtre glissante à deux pointeurs sur les candidats, triés par temps.
+    var bas = 0
+    var haut = -1
+    for i in candidates {
+        let ti = t[i]
+        while bas < candidates.count && t[candidates[bas]] < ti - DEMI_FENETRE_HAMPEL_FC_S { bas += 1 }
+        while haut + 1 < candidates.count && t[candidates[haut + 1]] <= ti + DEMI_FENETRE_HAMPEL_FC_S { haut += 1 }
+        guard haut - bas + 1 >= MESURES_MIN_HAMPEL_FC else { continue }
+        let valeurs = candidates[bas...haut].map { mesures[$0] }
+        guard let m = mediane(valeurs), let mad = mediane(valeurs.map { abs($0 - m) }) else { continue }
+        let seuil = Swift.max(ECART_MIN_HAMPEL_FC_BPM, SEUIL_HAMPEL_FC_MAD * FACTEUR_MAD_NORMAL * mad)
+        if abs(mesures[i] - m) > seuil { retenue[i] = false }
+    }
+
+    let dt = poids(t)
+    var sortie = [Float](repeating: .nan, count: n)
+    var rejetee_s = 0.0
+    for i in 0..<n {
+        if retenue[i] { sortie[i] = fc[i] }
+        if !mesures[i].isNaN && !retenue[i] { rejetee_s += dt[i] }
+    }
+    return (sortie, rejetee_s)
 }
 
 /// Moyenne pondérée par dt des valeurs non NaN dont l'instant est dans [t_i − avant, t_i + apres].

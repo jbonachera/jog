@@ -16,7 +16,7 @@ private func grille(_ altitudes: [Double]?) -> GrilleSeance {
     let nan = [Double](repeating: .nan, count: n)
     return GrilleSeance(
         n: n, t_s: (0..<n).map(Double.init), dt_s: [Double](repeating: 1, count: n), distance_m: nan,
-        vitesse_ms: nan, fc_bpm: nan, fcMesuree_bpm: nan, fcLissee_bpm: nan, alt_m: altitudes
+        vitesse_ms: nan, fc_bpm: nan, fcMesuree_bpm: nan, fcLissee_bpm: nan, fcRejetee_s: 0, alt_m: altitudes
     )
 }
 

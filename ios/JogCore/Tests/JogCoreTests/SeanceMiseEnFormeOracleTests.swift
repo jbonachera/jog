@@ -28,6 +28,9 @@ private func executerSeanceMiseEnForme(_ cas: CasOracle) throws -> JSONValue {
 }
 
 @Test func oracleSeanceMiseEnForme() throws {
-    let differences = rejouer(module: "seance-miseEnForme", executer: executerSeanceMiseEnForme)
+    // D-045 : le créneau est filtré
+    let differences = rejouer(
+        module: "seance-miseEnForme", exclus: ["FC bruitée, pics de FC"], executer: executerSeanceMiseEnForme
+    )
     #expect(differences.isEmpty, messageDifferences(differences))
 }

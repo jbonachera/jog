@@ -13,7 +13,7 @@ public let REGLES_VERSION = "1.1.0"
 public let FORMAT_SEANCE = 6
 /// VERSION_ESTIMATION : version du détecteur des répétitions estimées (D-021), dans la clé de mémorisation de ②a. À monter
 /// à chaque changement de son résultat.
-public let VERSION_ESTIMATION = 3  // 2 : les répétitions estimées classent les minutes (2026-10-28) ; 3 : elles portent un format (D-041)
+public let VERSION_ESTIMATION = 4  // 2 : les répétitions estimées classent les minutes (2026-10-28) ; 3 : elles portent un format (D-041) ; 4 : FC aberrante filtrée (D-045)
 /// FORMAT_VUE : `vue.formatVersion`, à monter à chaque changement de forme de la Vue.
 /// Historique : 7 : `recuperation.milieuxNormeVFC` (lot 9, Résilience) ; 6 : bloc `recuperation` (D-023) ; 5 : suggestion
 /// hrMax (D-019).
@@ -114,6 +114,19 @@ public enum MOTIFS {
 
 /// Délai maximal de prolongement d'une mesure de FC, en secondes (D-013).
 public let DELAI_MAX_FC_S = 10.0
+/// Mesures de FC hors de cette plage, en bpm, rejetées (D-045).
+public let FC_MIN_VALIDE_BPM = 35.0
+public let FC_MAX_VALIDE_BPM = 230.0
+/// Demi-fenêtre du filtre de Hampel sur la FC, en secondes, la mesure testée au centre (D-045).
+public let DEMI_FENETRE_HAMPEL_FC_S = 30.0
+/// Nombre minimal de mesures dans la fenêtre pour que le filtre de Hampel rejette quoi que ce soit (D-045).
+public let MESURES_MIN_HAMPEL_FC = 5
+/// Écart minimal à la médiane pour rejeter une mesure, en bpm (D-045).
+public let ECART_MIN_HAMPEL_FC_BPM = 20.0
+/// Seuil du filtre de Hampel : nombre d'écarts-types estimés par le MAD (D-045).
+public let SEUIL_HAMPEL_FC_MAD = 3.0
+/// Facteur qui rend le MAD comparable à un écart-type pour une loi normale (D-045).
+public let FACTEUR_MAD_NORMAL = 1.4826
 
 // Étape ① et ②a de la séance (ADR 0006, 04, 07 règle 2, D-001, D-013, D-019).
 /// Poids maximal d'un échantillon : une pause de plus de 10 s ne compte pas.

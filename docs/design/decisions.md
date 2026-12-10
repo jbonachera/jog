@@ -639,3 +639,18 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Options écartées** : limiter la demi-largeur par un pourcentage de la FC : 3 bpm correspond à la précision d'une FC lissée sur 30 s.
 - **Raison** : une séance d'il y a deux ans ne dit rien de la forme actuelle ; et sur un échantillon très régulier, un écart d'un bpm ou deux n'est pas un signal.
 - **Impacts** : `echantillon(de:)` et `jaugeSeance` de `accueil-seance.swift` ; `ACCUEIL.demiBandeMinFc_bpm` ; phrase d'échantillon de l'app : « séances de même durée de répétition des 8 dernières semaines ». [04](04-metriques.md), « Carte de séance ».
+
+## D-045 · Mesures de FC aberrantes ignorées
+
+- **Date** : 2026-12-10
+- **Question** : le 2026-12-05 (12 × 3′), la FC est tombée à 73 bpm pendant plusieurs secondes à 4:30 /km : un décrochage du capteur. Comment écarter automatiquement ces mesures ?
+- **Décision** : dans `miseEnForme`, avant le rééchantillonnage de D-013, chaque mesure de FC est rejetée (NaN) si :
+  - elle sort de [35 ; 230] bpm ;
+  - ou elle s'écarte de plus de max(20 bpm ; 3 × 1,4826 × MAD) de la médiane des mesures de [t − 30 s ; t + 30 s] (filtre de Hampel ; MAD = écart absolu médian de la fenêtre ; la mesure testée est incluse). Une fenêtre de moins de 5 mesures ne rejette rien.
+  - Une mesure rejetée suit ensuite D-013 : la dernière valeur valide est prolongée sur 10 s au plus, puis l'échantillon manque et sort des moyennes, du lissage, de la FC de fin, de l'EF et du découplage.
+  - La grille compte les secondes de FC rejetées (`fcRejetee_s`).
+- **Options écartées** : seuil sur la variation en bpm/s (seule la première mesure d'un plateau aberrant est rejetée) ; règle croisée FC × allure (fausse en côte, à l'arrêt, sur GPS faux) ; interpolation (D-013) ; lissage plus long (dilue sans retirer).
+- **Raison** : sur une montée ou une descente régulière (début de répétition, récupération), la médiane centrée suit la valeur ; seul un écart isolé de moins de 30 s est rejeté, dans les deux sens (décrochage, accrochage à la cadence).
+- **Limites** : un écart tenu plus de 30 s devient la médiane et n'est plus rejeté (à 5 s, 7 mesures de suite) ; un vrai pic de moins de 30 s à plus de 20 bpm au-dessus de ses voisines perd son sommet, alors qu'une vraie FC monte en rampe et reste conservée.
+- **À suivre** : au-delà de 20 % de la durée rejetée, sortir la séance des échantillons de FC (D-042, D-044) et l'indiquer sur la carte.
+- **Impacts** : `seance-miseEnForme.swift`, `GrilleSeance` ; par la grille : `fcMoy`, `fcPic` (D-019), EF, découplage, minutes par zone, charge, FC de fin. `VERSION_ESTIMATION` passe à 4 pour recalculer les séances mémorisées. Deux cas des goldens d'oracle (créneaux de FC de 10 et 20 s) sont exclus du rejeu et repris dans `SeanceFiltreFcTests`.

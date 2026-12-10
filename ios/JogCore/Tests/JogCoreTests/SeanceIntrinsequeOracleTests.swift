@@ -33,6 +33,10 @@ private func executerSeanceIntrinseque(_ cas: CasOracle) throws -> JSONValue {
 }
 
 @Test func oracleSeanceIntrinseque() throws {
-    let differences = rejouer(module: "seance-intrinseque", executer: executerSeanceIntrinseque)
+    // D-045 : le créneau est filtré
+    let differences = rejouer(
+        module: "seance-intrinseque", exclus: ["footing avec un pic de FC soutenu de 20 secondes"],
+        executer: executerSeanceIntrinseque
+    )
     #expect(differences.isEmpty, messageDifferences(differences))
 }

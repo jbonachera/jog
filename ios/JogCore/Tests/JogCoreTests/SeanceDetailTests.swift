@@ -11,7 +11,7 @@ private func grille(_ n: Int, vitesse: (Int) -> Double, fc: (Int) -> Double) -> 
     let f = (0..<n).map(fc)
     return GrilleSeance(
         n: n, t_s: (0..<n).map(Double.init), dt_s: [Double](repeating: 1, count: n), distance_m: d,
-        vitesse_ms: (0..<n).map(vitesse), fc_bpm: f, fcMesuree_bpm: f, fcLissee_bpm: f, alt_m: nil
+        vitesse_ms: (0..<n).map(vitesse), fc_bpm: f, fcMesuree_bpm: f, fcLissee_bpm: f, fcRejetee_s: 0, alt_m: nil
     )
 }
 

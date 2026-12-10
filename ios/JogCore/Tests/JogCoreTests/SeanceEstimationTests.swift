@@ -538,7 +538,7 @@ private struct ErreurEstimationFictive: Error {}
             n: n, t_s: Array(repeating: 0, count: n), dt_s: Array(repeating: 1, count: n),
             distance_m: Array(repeating: 0, count: n), vitesse_ms: Array(repeating: 4, count: n),
             fc_bpm: Array(repeating: 170, count: n), fcMesuree_bpm: Array(repeating: 170, count: n),
-            fcLissee_bpm: Array(repeating: 170, count: n), alt_m: Array(repeating: 0, count: n)
+            fcLissee_bpm: Array(repeating: 170, count: n), fcRejetee_s: 0, alt_m: Array(repeating: 0, count: n)
         )
         #expect(estimerRepetitions(g, parametres).isEmpty, "n = \(n)")
         #expect(estimerRepetitions(g, parametres, reglages).isEmpty, "n = \(n), secours en côte")

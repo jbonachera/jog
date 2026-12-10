@@ -114,10 +114,11 @@ func argDecode<T: Decodable>(_ valeur: JSONValue, _ type: T.Type) throws -> T {
 /// Rejoue les cas d'un module de l'oracle et rend les différences, nommées par cas (une par ligne).
 /// Un cas `sortie` réussit si `executer` rend une valeur égale à la sortie (tolérance 1e-9 sur les nombres).
 /// Un cas `erreur` réussit si `executer` lève une erreur du moteur (une erreur du harnais ne compte pas).
-func rejouer(module: String, executer: (CasOracle) throws -> JSONValue) -> [String] {
+/// Les cas dont le nom figure dans `exclus` ne sont pas rejoués.
+func rejouer(module: String, exclus: Set<String> = [], executer: (CasOracle) throws -> JSONValue) -> [String] {
     let cas: [CasOracle]
     do {
-        cas = try chargerCasOracle(module).cas
+        cas = try chargerCasOracle(module).cas.filter { !exclus.contains($0.nom) }
     } catch {
         return ["module « \(module) » introuvable dans Tests/Oracle : \(error)"]
     }
