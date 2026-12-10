@@ -15,6 +15,10 @@ final class CacheAccueil {
         let etatRecuperation: (texte: String, ton: Ton)?
         let sections: [ModeleAccueil.SectionSemaine]
         let mois: [ModeleAccueil.Mois]
+        /// Le filtre de chaque carte, par `cleSource` (barre de puces, S1) ; les séances sans filtre n'y figurent pas.
+        let filtreParCarte: [String: ModeleAccueil.FiltreType]
+        /// Le nombre de cartes par filtre, sur toutes les semaines.
+        let comptes: [ModeleAccueil.FiltreType: Int]
     }
 
     /// La Vue et le besoin de sommeil (réglage) : le besoin règle la norme de sommeil de A5.
@@ -42,13 +46,16 @@ final class CacheAccueil {
             let sections = ModeleAccueil.sections(
                 semaines: semaines, seances: vue.seances, cartes: cartes.cartes(vue) ?? [:], J: vue.J, fuseau: .current
             )
+            let filtres = ModeleAccueil.filtresParCarte(vue.seances)
             return Calculs(
                 volume: (try? lignesVolume(vue)).map { ModeleJauges.volume($0, annee: annee) } ?? [],
                 verdict: ModeleJauges.pastilleVerdict(vue.decision),
                 recuperation: ModeleJauges.recuperation(lignesRecuperation(vue.recuperation, besoinSommeil_min: besoin_min)),
                 etatRecuperation: vue.recuperation.map { ModeleJauges.pastilleRecuperation($0) },
                 sections: sections,
-                mois: ModeleAccueil.mois(sections)
+                mois: ModeleAccueil.mois(sections),
+                filtreParCarte: filtres,
+                comptes: ModeleAccueil.comptes(sections, filtreParCarte: filtres)
             )
         }
     }

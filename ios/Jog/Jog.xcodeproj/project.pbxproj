@@ -29,6 +29,7 @@
 		00000000000000000000A0F6 /* AccueilNiveauTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A0F7 /* AccueilNiveauTests.swift */; };
 		00000000000000000000A0F8 /* AccueilEcranTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A0F9 /* AccueilEcranTests.swift */; };
 		00000000000000000000A0FB /* ReglagesRechargementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A0FA /* ReglagesRechargementTests.swift */; };
+		00000000000000000000A104 /* AccueilFiltreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A103 /* AccueilFiltreTests.swift */; };
 		00000000000000000000A101 /* AccueilMaquetteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00000000000000000000A102 /* AccueilMaquetteTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -65,6 +66,7 @@
 		00000000000000000000A0F7 /* AccueilNiveauTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilNiveauTests.swift; sourceTree = "<group>"; };
 		00000000000000000000A0F9 /* AccueilEcranTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilEcranTests.swift; sourceTree = "<group>"; };
 		00000000000000000000A0FA /* ReglagesRechargementTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReglagesRechargementTests.swift; sourceTree = "<group>"; };
+		00000000000000000000A103 /* AccueilFiltreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilFiltreTests.swift; sourceTree = "<group>"; };
 		00000000000000000000A102 /* AccueilMaquetteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccueilMaquetteTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -151,6 +153,7 @@
 				00000000000000000000A08D /* RecuperationLayoutTests.swift */,
 				00000000000000000000A08F /* RecuperationGrapheTests.swift */,
 				00000000000000000000A0FA /* ReglagesRechargementTests.swift */,
+				00000000000000000000A103 /* AccueilFiltreTests.swift */,
 			);
 			path = JogTests;
 			sourceTree = "<group>";
@@ -283,6 +286,7 @@
 				00000000000000000000A0F4 /* AccueilLayoutTests.swift in Sources */,
 				00000000000000000000A08C /* RecuperationLayoutTests.swift in Sources */,
 				00000000000000000000A0FB /* ReglagesRechargementTests.swift in Sources */,
+				00000000000000000000A104 /* AccueilFiltreTests.swift in Sources */,
 				00000000000000000000A08E /* RecuperationGrapheTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
