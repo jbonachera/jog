@@ -2,8 +2,8 @@ import Foundation
 
 // Détail d'une séance pour l'écran Séance (S3, D-034) : tracé, cadence, séries au fil de la distance, tours au
 // kilomètre, temps sous le plafond (footing), moitiés de course, courbe d'efficacité (sortie longue). Calculé à la demande
-// depuis le flux relu : rien n'est mémorisé ni porté par la Vue (ADR 0009) ; les coordonnées ne touchent jamais le
-// disque (ADR 0014).
+// depuis le flux relu : rien n'est mémorisé ni porté par la Vue (ADR 0009) ; les coordonnées lues ici ne
+// touchent jamais le disque (ADR 0014).
 
 /// Un point du tracé, projeté en mètres (est, nord) depuis le premier point, avec l'instant, la distance et l'allure.
 public struct PointTrace: Sendable, Equatable {

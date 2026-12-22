@@ -179,6 +179,16 @@ public actor Moteur {
         return (pivot, p, memoire[cle]?.segmentsMp ?? [])
     }
 
+    /// Activités pour les segments (D-046), doublons écartés, avec leur séance ②a si elle est mémorisée.
+    func segmentRuns() throws -> [(pivot: PivotSansFlux, run: SeanceIntrinseque?)] {
+        try chargerSiBesoin()
+        let index = try indexerParametres(parametres)
+        let duplicates = Set(doublonsEcartes(activites).map(\.cleSource))
+        return activites.filter { !duplicates.contains($0.cleSource) }.sorted { $0.debutUtc < $1.debutUtc }.map {
+            ($0, memoire[cleDeSeance(EmpreinteActivite($0), index.auJour($0.dateLocale), marquage: marquages[$0.cleSource])])
+        }
+    }
+
     /// Le relevé des nuits (D-023), ou nil s'il est absent, illisible ou d'une autre version. Un relevé illisible est mis
     /// de côté au premier chargement, comme les autres fichiers : la synchronisation repart d'une relecture complète.
     public func releveNuits() throws -> ReleveNuits? {

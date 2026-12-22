@@ -26,9 +26,9 @@ struct CalculsProgression {
     var cle: Vue? = nil
 }
 
-/// Les sections de l'onglet Progrès, dans l'ordre de l'écran (03 : P1, P2, P3, P5, puis H1). P4 vit dans l'écran Séance (S3).
+/// Les sections de l'onglet Progrès, dans l'ordre de l'écran (03 : P1, P2, P3, les segments, P5, puis H1). P4 vit dans l'écran Séance (S3).
 enum SectionProgres: CaseIterable, Hashable {
-    case comparateur, tendances, nuage, niveau, saisons
+    case comparateur, tendances, nuage, segments, niveau, saisons
 
     static let ordre: [SectionProgres] = allCases
 }
@@ -108,6 +108,8 @@ struct ProgressionView: View {
                     TendancesView(tendances: calculs.tendances, refHr: calculs.refHr)
                 case .nuage:
                     NuageView(calculs: calculs)
+                case .segments:
+                    SegmentsSection()
                 case .niveau:
                     NiveauView(niveau: calculs.niveau)
                 case .saisons:

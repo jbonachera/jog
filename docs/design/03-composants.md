@@ -275,7 +275,7 @@ Un bloc repliable, avec les 4 paragraphes de la maquette (Mesure, Norme, État, 
 
 ## Onglet Progrès
 
-Ordre : P1, P2, P3, P5, puis H1 (Saisons). P4 devient l'écran Séance (S3).
+Ordre : P1, P2, P3, G1 (Segments), P5, puis H1 (Saisons). P4 devient l'écran Séance (S3).
 
 ### P1 · Comparer deux périodes
 
@@ -379,6 +379,16 @@ Chaque panneau contient :
 - **Sous-titre** : date, format (« 5×8' ») et récupération.
 
 **Interactions** : l'infobulle donne l'allure, l'écart à la moyenne, la FC de fin et la raison du hors sous-seuil le cas échéant.
+
+### G1 · Segments, G2 · Un segment, G3 · Piste
+
+Règles et seuils : [D-046](decisions.md#d-046--segments-et-tours-de-piste).
+
+- **G1, liste** : une ligne par segment (forme, nom, longueur, passages), du dernier couru au plus ancien, avec à droite la variation de FC à allure égale, ou « stable ». La piste est en tête. Les segments sans passage depuis 3 mois et les segments masqués sont repliés. Dans Progrès, seulement la piste et les 3 premiers, puis « Tous les segments ».
+- **G2, segment** : forme sans fond de carte (départ en vert), tendance en une phrase, nuage allure × FC de D-039 sur les passages comparables au dernier, puis tous les passages. Menu ⋯ : renommer, masquer.
+- **G3, piste** : la même page, une séance par point. L'allure se calcule sur 400 m.
+- **Écran Séance (S3)** : section « Segments », dans l'ordre de la sortie : allure et FC du passage, et écart de FC à allure égale face aux passages comparables des 120 jours d'avant.
+- **États** : « Analyse des tracés en cours… » pendant la première relecture ; un passage avec arrêt le dit à la place de l'écart.
 
 ### P5 · Niveau estimé
 

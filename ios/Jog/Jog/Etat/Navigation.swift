@@ -12,6 +12,7 @@ enum Onglet: String, Hashable, CaseIterable {
 /// Un écran de détail empilé par-dessus un onglet (02, « Écrans de détail »).
 enum Destination: Hashable {
     case courses, seance(cleSource: String), recuperation, decision, signal(CleSignal), semaine(lundi: DateCivile)
+    case segments, segment(id: Int), track
 }
 
 /// L'écran qui détaille un signal de la Décision (02) : C1, A4, C2 + C3, P2, ou l'écran Récupération.

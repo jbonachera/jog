@@ -49,6 +49,12 @@ struct DestinationView: View {
                 ligne: ModeleHistorique.semaine(accueil.lignesSemaines(vue), vue: vue, lundi: lundi),
                 seances: ModeleHistorique.seances(vue, lundi: lundi), surMarquage: surMarquage
             )
+        case .segments:
+            page("Segments") { SegmentListScreen() }
+        case let .segment(id):
+            page("Segment") { SegmentScreen(id: id) }
+        case .track:
+            page("Piste") { TrackScreen() }
         }
     }
 

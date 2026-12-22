@@ -34,6 +34,9 @@ final class ModeleApp {
     let niveau = CacheNiveau()
     /// Accueil (lot 18) : volume, récupération, semaines et leurs cartes, calculés une fois par Vue.
     let accueil = CacheAccueil()
+    /// Segments et piste (D-046), hors de la Vue : calculés à part, après elle.
+    private(set) var segments = SegmentsOverview()
+    private(set) var searchingSegments = false
 
     #if DEBUG
     /// Affiche la maquette à la place des données réelles (Paramètres > Développement). Non persisté.
@@ -64,6 +67,8 @@ final class ModeleApp {
     @ObservationIgnored private var progressionRecue = 0
     /// Début de la synchronisation en cours : elle n'apparaît dans l'accessoire qu'au-delà de 1 s (D-030).
     @ObservationIgnored private var debutSynchro = Date()
+    @ObservationIgnored private var segmentsTask: Task<Void, Never>?
+    @ObservationIgnored private var segmentsOutdated = false
     /// « Réessayer » de l'accessoire après un échec.
     @ObservationIgnored private var relance: (() async -> Void)?
 
@@ -72,16 +77,21 @@ final class ModeleApp {
         let moteur: Moteur
         let synchro: Synchroniseur
         let synchroNuits: SynchroniseurNuits
+        let segments: SegmentEngine
     }
 
     init() {
         do {
             let stockage = try Stockage.parDefaut()
             let lecteur = LecteurHealthKit()
-            let moteur = Moteur(stockage: stockage, lireFlux: Synchronisation.lectureFlux(lecteur: lecteur))
-            let synchro = Synchroniseur(source: lecteur, stockage: stockage, moteur: moteur)
+            let lireFlux = Synchronisation.lectureFlux(lecteur: lecteur)
+            let moteur = Moteur(stockage: stockage, lireFlux: lireFlux)
+            let segments = SegmentEngine(storage: stockage, engine: moteur, readFlux: lireFlux)
+            let synchro = Synchroniseur(source: lecteur, stockage: stockage, moteur: moteur, segments: segments)
             let synchroNuits = SynchroniseurNuits(source: lecteur, moteur: moteur)
-            services = Services(lecteur: lecteur, moteur: moteur, synchro: synchro, synchroNuits: synchroNuits)
+            services = Services(
+                lecteur: lecteur, moteur: moteur, synchro: synchro, synchroNuits: synchroNuits, segments: segments
+            )
         } catch {
             services = nil
             etat = .erreur(message: "Les données de l’app n’ont pas pu être ouvertes.", vue: nil)
@@ -93,9 +103,12 @@ final class ModeleApp {
         let stockage = Stockage(racine: racine)
         let lecteur = LecteurHealthKit()
         let moteur = Moteur(stockage: stockage, lireFlux: lireFlux)
-        let synchro = Synchroniseur(source: lecteur, stockage: stockage, moteur: moteur)
+        let segments = SegmentEngine(storage: stockage, engine: moteur, readFlux: lireFlux)
+        let synchro = Synchroniseur(source: lecteur, stockage: stockage, moteur: moteur, segments: segments)
         let synchroNuits = SynchroniseurNuits(source: lecteur, moteur: moteur)
-        services = Services(lecteur: lecteur, moteur: moteur, synchro: synchro, synchroNuits: synchroNuits)
+        services = Services(
+            lecteur: lecteur, moteur: moteur, synchro: synchro, synchroNuits: synchroNuits, segments: segments
+        )
     }
 
     /// Aperçus (Xcode) : pas de stockage ni de HealthKit, l'état est donné tel quel.
@@ -208,6 +221,7 @@ final class ModeleApp {
         guard let services else { return }
         do {
             try await services.moteur.oublier(cleSource: cleSource)
+            try await services.segments.forget(cleSource)
         } catch {
             travail = Travail(titre: titre, issue: .echec("Séance non rechargée"))
             return
@@ -218,6 +232,31 @@ final class ModeleApp {
     /// Détail de l'écran Séance (D-034) : flux relu dans Santé à la demande ; nil s'il manque.
     func detail(cleSource: String, type: TypeSeance) async -> DetailSeance? {
         try? await services?.moteur.detail(cleSource: cleSource, type: type)
+    }
+
+    /// Nomme ou masque un segment (D-046). Un échec d'écriture laisse le segment tel qu'il était.
+    func editSegment(id: Int, name: String?, hidden: Bool) async {
+        guard let edited = try? await services?.segments.edit(id: id, name: name, hidden: hidden) else { return }
+        segments = edited
+    }
+
+    /// Met les segments à jour hors de la file : la première relecture des tracés est longue et ne doit verrouiller ni les
+    /// Paramètres ni le marquage. Une demande pendant ce temps la relance une fois. Un échec se rattrape à la suivante.
+    func updateSegments() {
+        guard let services else { return }
+        guard segmentsTask == nil else {
+            segmentsOutdated = true
+            return
+        }
+        searchingSegments = segments.segments.isEmpty
+        segmentsTask = Task {
+            repeat {
+                segmentsOutdated = false
+                if let updated = try? await services.segments.update(), !Task.isCancelled { segments = updated }
+            } while segmentsOutdated && !Task.isCancelled
+            searchingSegments = false
+            segmentsTask = nil
+        }
     }
 
     /// « Réessayer » de l'accessoire (A7) : relance le travail qui a échoué.
@@ -331,6 +370,10 @@ final class ModeleApp {
         var erreur: Error?
         await enfiler { [self] in
             do {
+                segmentsTask?.cancel()
+                try await services.segments.clear()
+                await segmentsTask?.value
+                segments = SegmentsOverview()
                 try await services.moteur.supprimerTout()
             } catch {
                 erreur = error
@@ -494,6 +537,7 @@ final class ModeleApp {
     private func recevoir(_ vue: Vue) {
         derniereSynchro = vue.derniereSynchro
         etat = TransitionsApp.suivant(etat, .vueCalculee(vue))
+        updateSegments()
     }
 
     private func message(pour erreur: Error) -> String {

@@ -142,6 +142,32 @@ public struct Stockage: Sendable {
         try ecrire(activites, "activites.json", version: VERSION_FORMAT_ACTIVITES)
     }
 
+    // MARK: - Segments (D-046, ADR 0015)
+
+    /// `traces.json` : tracés allégés par clé source. Seul fichier, avec `segments.json`, à contenir des coordonnées.
+    public func readTraces() throws -> Lecture<[String: LightTrace]> {
+        try lire([String: LightTrace].self, "traces.json")
+    }
+
+    public func writeTraces(_ traces: [String: LightTrace]) throws {
+        try ecrire(traces, "traces.json")
+    }
+
+    public func readSegments() throws -> Lecture<SegmentRegistry> {
+        try lire(SegmentRegistry.self, "segments.json")
+    }
+
+    public func writeSegments(_ registry: SegmentRegistry) throws {
+        try ecrire(registry, "segments.json")
+    }
+
+    public func deleteSegments() throws {
+        for name in ["traces.json", "segments.json", "segments.json.corrompu"] {
+            let file = racine.appendingPathComponent(name)
+            if FileManager.default.fileExists(atPath: file.path) { try FileManager.default.removeItem(at: file) }
+        }
+    }
+
     /// Supprime `activites.json` s'il existe.
     public func supprimerActivites() throws {
         let fichier = racine.appendingPathComponent("activites.json")
@@ -161,7 +187,7 @@ public struct Stockage: Sendable {
 
     // MARK: - Suppression (D-016)
 
-    /// Supprime tout le dossier : paramètres, séances, activités, ancre, vue, marquages et nuits.
+    /// Supprime tout le dossier : paramètres, séances, activités, ancre, vue, marquages, nuits et segments.
     public func supprimerTout() throws {
         guard FileManager.default.fileExists(atPath: racine.path) else { return }
         try FileManager.default.removeItem(at: racine)

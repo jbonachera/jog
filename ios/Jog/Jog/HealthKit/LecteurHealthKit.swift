@@ -225,8 +225,8 @@ public actor LecteurHealthKit: SourceSeances {
         return distances
     }
 
-    /// Le tracé sert à l'altitude, à la vitesse, à la distance et au dessin du parcours (ADR 0014, D-034). Les
-    /// coordonnées ne sont jamais écrites sur disque : le flux est relu à la demande. Un point imprécis (plus de 20 m)
+    /// Le tracé sert à l'altitude, à la vitesse, à la distance et au dessin du parcours (ADR 0014, D-034). Le
+    /// flux n'est jamais écrit sur disque : il est relu à la demande, et seul le tracé allégé des segments est gardé (ADR 0015). Un point imprécis (plus de 20 m)
     /// n'avance pas la distance.
     private func traces(_ seance: HKWorkout) async throws -> [TraceBrute]? {
         let predicat = HKSamplePredicate.workoutRoute(HKQuery.predicateForObjects(from: seance))

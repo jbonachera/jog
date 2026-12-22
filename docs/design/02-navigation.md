@@ -16,7 +16,7 @@ Deux onglets, en bas d'écran : **Aujourd'hui** · **Progrès**.
 | Onglet | Question | Contenu, dans l'ordre |
 |---|---|---|
 | **Aujourd'hui** (par défaut) | « Où j'en suis, et qu'ai-je fait ? » | 1. Niveau (N1) · 2. Récupération (A5) · 3. Volume (A2) · 4. Séances par semaine (S1), de la plus récente à la plus ancienne |
-| **Progrès** | « Est-ce que je progresse ? » | 1. Comparer deux périodes (P1) · 2. Tendances (P2) · 3. Allure × FC (P3) · 4. Niveau estimé (P5) · 5. Saisons et volume hebdomadaire (H1) |
+| **Progrès** | « Est-ce que je progresse ? » | 1. Comparer deux périodes (P1) · 2. Tendances (P2) · 3. Allure × FC (P3) · 4. Segments (G1) · 5. Niveau estimé (P5) · 6. Saisons et volume hebdomadaire (H1) |
 
 Règles d'Aujourd'hui :
 - **L'ordre ne change jamais.** Niveau, récupération et volume sont toujours en tête ; tout ce qui est dessous est du passé.
@@ -37,6 +37,9 @@ Les fiches détaillées sont dans [03-composants.md](03-composants.md).
 | Décision | un signal | son graphique : Progressivité (C1), Forme et fatigue (A4), Sous-seuil et discipline (C2 + C3), tendance (P2) |
 | Volume (A2) | une ligne | sa phrase de référence, puis la ligne Année ouvre Progrès › Saisons (H1) |
 | Séances (S1) | une carte de séance | **Séance** (S3) |
+| Séance (S3) | une ligne de « Segments » | **Segment** (G2) ou **Piste** (G3) ([D-046](decisions.md#d-046--segments-et-tours-de-piste)) |
+| Progrès | « Tous les segments » | **Segments** (G1), la liste complète |
+| Segment (G2), Piste (G3) | un passage, une séance | **Séance** (S3) |
 | Séance (S3) | le menu ⋯ | marquage (Course, Test) et « Recharger depuis Santé » ([D-033](decisions.md#d-033--recharger-une-séance)) ; actions grisées pendant un recalcul |
 | Accessoire (A7) | l'accessoire | la feuille de progression |
 | Séances (S1) | un en-tête de semaine | le détail de la semaine (ratio 7 j / 30 j, footings sous le plafond, répartition) |

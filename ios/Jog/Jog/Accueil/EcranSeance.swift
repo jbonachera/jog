@@ -65,6 +65,10 @@ struct EcranSeance: View {
                     )
                     .id(cleSource)
                 }
+                RunSegmentsView(
+                    rows: SegmentModel.rows(modele.segments, run: cleSource),
+                    track: modele.segments.track.first { $0.mean.key == cleSource }
+                )
                 source(c.ecran)
             }
             .task(id: CleEcran(vue: vue, cleSource: cleSource)) {

@@ -15,12 +15,17 @@ struct HistoriqueExerciceView: View {
     private var points: [PointHistorique] { historique.points }
     private var actuelle: PointHistorique { points[points.count - 1] }
     /// Sélection affichée : par défaut la séance précédente, pour voir d'emblée le lien avec celle-ci.
-    private var choisie: Int { selection ?? max(0, points.count - 2) }
+    private var choisie: Int { Self.shownIndex(selection, count: points.count) }
+
+    /// Le nuage peut perdre des points sous une sélection, quand une synchronisation change les passages comparables.
+    static func shownIndex(_ selection: Int?, count: Int) -> Int {
+        max(0, min(selection ?? count - 2, count - 1))
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Filet(titre: titre, contexte: contexte)
-            depuis
+            if historique.exercice != .segment, historique.exercice != .track { depuis }
             graphique.frame(height: 240)
             panneau
             legende
@@ -29,11 +34,22 @@ struct HistoriqueExerciceView: View {
 
     // MARK: - Textes
 
+    /// Le dernier point : la séance consultée, ou le dernier passage quand le nuage n'est pas celui d'une séance (D-046).
+    private var last: (name: String, sentence: String) {
+        switch historique.exercice {
+        case .segment: ("Dernier passage", "Le dernier passage")
+        case .track: ("Dernière séance", "La dernière séance")
+        default: ("Cette séance", "Cette séance")
+        }
+    }
+
     private var titre: String {
         switch historique.exercice {
         case .repetitions(let format): "Historique des \(format)"
         case .footing: "Historique des footings"
         case .course(let d): "Historique des \(ModeleApercu.nombre(d, d.rounded() == d ? 0 : 1)) km"
+        case .segment: "Tes passages"
+        case .track: "Tes séances sur piste"
         }
     }
 
@@ -41,7 +57,7 @@ struct HistoriqueExerciceView: View {
         switch historique.exercice {
         case .repetitions: "allure × FC de fin de répétition"
         case .footing: "GAP × FC moyenne"
-        case .course: "allure × FC moyenne"
+        case .course, .segment, .track: "allure × FC moyenne"
         }
     }
 
@@ -180,14 +196,14 @@ struct HistoriqueExerciceView: View {
         .animation(.easeOut(duration: 0.15), value: choisie)
         .accessibilityChartDescriptor(DescripteurGraphique(
             titre: titre,
-            resume: "Une séance par point, plus rapide à droite.",
+            resume: "\(historique.exercice == .segment ? "Un passage" : "Une séance") par point, plus rapide à droite.",
             titreX: "Allure, plus rapide à droite",
             titreY: "FC (bpm)",
             intervalleX: domaineX,
             intervalleY: domaineY,
             libelleX: { formatAllure($0) },
             libelleY: { ModeleApercu.nombre($0) },
-            series: [.init(nom: "Séances", continu: false, points: points.map {
+            series: [.init(nom: historique.exercice == .segment ? "Passages" : "Séances", continu: false, points: points.map {
                 .init(x: $0.allure_skm, y: $0.fc, libelle: formatDate($0.date) + ($0.chaud ? ", chaud" : ""))
             })]
         ))
@@ -216,6 +232,8 @@ struct HistoriqueExerciceView: View {
             return p.allureBrute_skm.map { "réel \(formatAllure($0))/km · \(km)" } ?? km
         case .course:
             return p.temps_s.map { "temps \(formatTempsCourse($0))" } ?? ""
+        case .segment, .track:
+            return p.temps_s.map { "\(formatTempsCourse($0))\(historique.exercice == .track ? " au tour" : "")" } ?? ""
         }
     }
 
@@ -223,7 +241,7 @@ struct HistoriqueExerciceView: View {
         let p = points[choisie], estActuelle = choisie == points.count - 1
         return VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
-                Text(estActuelle ? "Cette séance" : formatDate(p.date)).bold().foregroundStyle(.encre)
+                Text(estActuelle ? last.name : formatDate(p.date)).bold().foregroundStyle(.encre)
                 if let t = p.temperature_c, p.chaud {
                     Label("\(ModeleApercu.nombre(t)) °C", systemImage: "sun.max.fill")
                         .labelStyle(.titleAndIcon).font(.caption).foregroundStyle(Ton.attention.couleur)
@@ -235,7 +253,7 @@ struct HistoriqueExerciceView: View {
                 Text("Touche un autre point pour comparer.").foregroundStyle(.encre2)
             } else {
                 let da = (actuelle.allure_skm - p.allure_skm).rounded(), df = (actuelle.fc - p.fc).rounded()
-                (Text("Cette séance face à celle-ci : ")
+                (Text("\(last.sentence) face à \(historique.exercice == .segment ? "celui-ci" : "celle-ci") : ")
                     + Text(ecartAllure(actuelle, p)).foregroundStyle(da <= 0 ? Ton.bon.couleur : Ton.attention.couleur)
                     + Text(" · ")
                     + Text(ecartFC(actuelle, p)).foregroundStyle(df <= 0 ? Ton.bon.couleur : Ton.attention.couleur))
@@ -255,7 +273,7 @@ struct HistoriqueExerciceView: View {
             if bande != nil {
                 Label { Text("bande cible") } icon: { RoundedRectangle(cornerRadius: 2).fill(.bande).frame(width: 10, height: 8) }
             }
-            Label { Text("cette séance") } icon: {
+            Label { Text(last.name.lowercased()) } icon: {
                 Circle().fill(.accentFjord).frame(width: 10, height: 10).overlay(Circle().stroke(.fond, lineWidth: 2))
             }
             if points.contains(where: \.chaud) {

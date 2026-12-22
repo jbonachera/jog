@@ -17,4 +17,5 @@ Décisions d'architecture prises avant l'implémentation. Les règles fonctionne
 | [0011](0011-strategie-de-test.md) | Stratégie de test : comportement, fixtures construites, données réelles en local | Acceptée | 2026-10-21 |
 | [0012](0012-exploitation.md) | Exploitation : hébergement statique, journaux locaux, reprise | Remplacée par 0014 | 2026-10-21 |
 | [0013](0013-fc-max-observee.md) | FC max observée : pic soutenu par séance, suggestion dans Paramètres | Acceptée | 2026-10-22 |
-| [0014](0014-app-ios-native.md) | App iOS native en Swift, source HealthKit | Acceptée | 2026-10-28 |
+| [0014](0014-app-ios-native.md) | App iOS native en Swift, source HealthKit | Acceptée, amendée par 0015 | 2026-10-28 |
+| [0015](0015-traces-alleges.md) | Tracés allégés gardés sur l'appareil pour les segments | Acceptée | 2026-12-22 |

@@ -271,6 +271,18 @@ Chaque indicateur demande au moins 4 nuits dans F7(A) ; sinon, valeur « – »,
 Durée endormie = léger + profond + paradoxal (« endormi non précisé » compte en léger) ; l'éveil n'en fait pas partie. Heure d'endormissement = début du premier segment endormi, en minutes depuis 18 h la veille.
 Écart hebdomadaire (R6) = moyenne, sur les nuits mesurées de la semaine qui ont une norme, de `(vfc(n) ÷ milieu(n) − 1) × 100`.
 
+## Segments
+
+```
+allure du passage = durée entre les deux portes ÷ longueur du segment
+FC du passage     = moyenne de la FC (D-045), pondérée par la durée ; absente sous 50 % du temps mesuré
+FC à allure égale = FC2 − FC1 − 0,12 × (allure1 − allure2)          allures en s/km ; négatif = progrès
+écart significatif si |écart| > 2 × 3 bpm × √(1/n1 + 1/n2)
+tendance          = moyenne des 28 derniers jours face aux 28 à 120 jours d'avant, 3 passages au moins de chaque côté
+```
+
+Exemple : 6:50 à 140 bpm, puis 6:30 à 138 bpm. 20 s/km de moins expliquent 2,4 bpm de plus : l'écart à allure égale est de −4,4 bpm. Règles : [D-046](decisions.md#d-046--segments-et-tours-de-piste).
+
 ## Performance
 
 ### Équivalences (niveau estimé)

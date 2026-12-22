@@ -25,6 +25,8 @@ public enum ExerciceHistorique: Sendable, Equatable {
     case footing
     /// Distance de référence de la course, en km.
     case course(distance_km: Double)
+    /// Passages sur un segment, ou séances sur piste (D-046) : construits par `passageHistory`, jamais par `historiqueExercice`.
+    case segment, track
 }
 
 public struct PointHistorique: Sendable, Equatable {
@@ -110,6 +112,8 @@ private func memeExercice(_ s: SeanceVue, _ e: ExerciceHistorique, _ moi: Seance
             && abs(s.km - moi.km) <= HISTORIQUE_ECART_FOOTING * moi.km
     case .course(let d):
         return (s.type == .course || s.type == .test) && s.distanceRef_km.map { abs($0 - d) < 0.01 } == true
+    case .segment, .track:
+        return false
     }
 }
 
@@ -135,6 +139,8 @@ private func point(_ s: SeanceVue, _ e: ExerciceHistorique) -> PointHistorique? 
         p.allure_skm = temps / d
         p.fc = fc
         p.temps_s = temps
+    case .segment, .track:
+        return nil
     }
     return p.allure_skm.isFinite && p.fc.isFinite ? p : nil
 }

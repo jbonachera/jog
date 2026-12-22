@@ -654,3 +654,23 @@ Décisions prises sur les questions ouvertes de la spécification. Chaque entré
 - **Limites** : un écart tenu plus de 30 s devient la médiane et n'est plus rejeté (à 5 s, 7 mesures de suite) ; un vrai pic de moins de 30 s à plus de 20 bpm au-dessus de ses voisines perd son sommet, alors qu'une vraie FC monte en rampe et reste conservée.
 - **À suivre** : au-delà de 20 % de la durée rejetée, sortir la séance des échantillons de FC (D-042, D-044) et l'indiquer sur la carte.
 - **Impacts** : `seance-miseEnForme.swift`, `GrilleSeance` ; par la grille : `fcMoy`, `fcPic` (D-019), EF, découplage, minutes par zone, charge, FC de fin. `VERSION_ESTIMATION` passe à 4 pour recalculer les séances mémorisées. Deux cas des goldens d'oracle (créneaux de FC de 10 et 20 s) sont exclus du rejeu et repris dans `SeanceFiltreFcTests`.
+
+## D-046 · Segments et tours de piste
+
+- **Date** : 2026-12-22
+- **Question** : Comment suivre la progression sur un même morceau de chemin (« 140 bpm à 6:50 il y a deux mois, 138 à 6:30 hier »), et sur piste ?
+- **Décision** :
+  - **Segment** : une portion de 800 à 1 500 m courue par au moins 5 sorties dans le même sens. Les segments sont trouvés automatiquement : pour chaque sortie, la portion qui maximise longueur × nombre d'autres sorties qui la suivent en entier, dans un couloir de 25 m. L'athlète peut les renommer et les masquer.
+  - **Stabilité** : un segment trouvé ne bouge plus. Une nouvelle sortie s'y rattache ; de nouveaux segments ne se cherchent que sur ses portions encore libres. Un segment sans nom qui passe sous 5 sorties (séances supprimées) disparaît.
+  - **Passage** : chronométré entre les projections du départ et de l'arrivée sur le tracé. Un pas de 20 m en plus de 25 s est un arrêt, même s'il ne fait que chevaucher une porte : le passage est listé, mais pas comparé.
+  - **Effort** : `facile` avant la première répétition ou sans répétition ; `soutenu` si 80 % du passage est en répétition, ou en course et test ; sinon `mixte`, non comparé (la FC reste haute après une répétition). Seuls les passages du même effort que le dernier se comparent.
+  - **Tendance** : FC à allure égale, voir [04](04-metriques.md#segments). Une variation dans le bruit s'affiche « Stable ».
+  - **Piste** : le tracé repasse au même point 340 à 480 m plus loin, dans le même sens, et le tour mesure 135 à 190 m sur 65 à 125 m. Les tours pleins se comptent par l'angle autour du centre, depuis le début de chaque répétition, ou du bloc si aucune répétition n'est courue sur la piste ; l'échauffement sur piste d'une séance à répétitions ne compte pas, ni un tour avec un arrêt. L'allure se calcule sur 400 m (couloir 1). Ces portions ne donnent pas de segment.
+- **Options écartées** :
+  - regrouper les points GPS par clustering : l'ordre et le sens se perdent ;
+  - segments jusqu'à 3 km : moins morcelés, mais plus rarement courus en entier ;
+  - tours de piste à la distance GPS : elle donne 420 à 440 m par tour ;
+  - comparer deux passages isolés : à allure égale, la FC varie d'environ 3 bpm d'un passage à l'autre.
+- **Mesures** : prototype sur 398 sorties (novembre 2024 à octobre 2026) : 141 segments, 57 % de la distance couverte, 22 séances de piste reconnues. Pente de 0,6 à 1,5 bpm par 10 s/km selon le segment, écart type résiduel de 2,7 à 3,8 bpm.
+- **À valider sur données réelles** : la pente de 1,2 bpm par 10 s/km hors des allures de footing ; la part des passages avec arrêt ; le couloir 1.
+- **Impacts** : [ADR 0015](../adr/0015-traces-alleges.md) ; `segments-*.swift` dans JogCore ; `Segments/` dans l'app. La Vue ne change pas.

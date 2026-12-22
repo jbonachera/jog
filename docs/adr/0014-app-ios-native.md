@@ -1,6 +1,6 @@
 # 0014 · App iOS native en Swift, source HealthKit
 
-- **Statut** : Acceptée
+- **Statut** : Acceptée, amendée par [0015](0015-traces-alleges.md) (tracés allégés écrits sur disque pour les segments)
 - **Date** : 2026-10-28
 - **Dépend de** : 0006, 0007, 0011, 0013
 - **Remplace** : 0001, 0003, 0004, 0005, 0008, 0009 et 0012. **Amende** : 0010.

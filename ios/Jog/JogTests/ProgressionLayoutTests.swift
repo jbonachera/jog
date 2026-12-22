@@ -122,7 +122,7 @@ private func largeurRendue<Contenu: View>(_ section: Contenu) -> CGFloat {
 
 // 03, Progrès : P1, P2, P3, P5, puis H1 (Saisons). P4 n'y est plus (lot 19, il vit dans S3).
 @Test func laProgressionSuitLOrdreDuPlan() {
-    #expect(SectionProgres.ordre == [.comparateur, .tendances, .nuage, .niveau, .saisons])
+    #expect(SectionProgres.ordre == [.comparateur, .tendances, .nuage, .segments, .niveau, .saisons])
 }
 
 @MainActor

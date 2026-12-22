@@ -137,6 +137,7 @@ public actor Synchroniseur {
     private let source: any SourceSeances
     private let stockage: Stockage
     private let moteur: Moteur
+    private let segments: SegmentEngine?
     private let decalage: @Sendable (Date) -> Int
 
     /// Séances écartées par le filtre, par clé source. En mémoire seulement.
@@ -148,11 +149,13 @@ public actor Synchroniseur {
         source: any SourceSeances,
         stockage: Stockage,
         moteur: Moteur,
+        segments: SegmentEngine? = nil,
         decalage: @escaping @Sendable (Date) -> Int = decalageAppareilMinutesDefaut
     ) {
         self.source = source
         self.stockage = stockage
         self.moteur = moteur
+        self.segments = segments
         self.decalage = decalage
     }
 
@@ -197,6 +200,7 @@ public actor Synchroniseur {
             if !adaptation.activites.isEmpty {
                 try await moteur.ajouterOuMettreAJour(activites: adaptation.activites.map(PivotSansFlux.init))
                 try await moteur.memoriser(adaptation.activites)
+                await segments?.keep(adaptation.activites)
             }
             // Une séance qui devient écartée ou refusée sort du moteur, si elle y était (relecture ou modification).
             try await moteur.retirer(cles: Set(adaptation.ignorees.map(\.cleSource) + adaptation.echecs.map(\.cleSource)))
